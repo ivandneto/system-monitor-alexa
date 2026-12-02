@@ -76,6 +76,9 @@ class HardwareCollector:
         self._rtss_last_pid: int | None = None
         self._fps_samples: list[float] = []
         self._nvidia_available: bool | None = None
+        self._last_proc_time: float = 0.0
+        self._cached_top_procs: dict[str, list[dict[str, Any]]] = {"by_cpu": [], "by_ram": []}
+        self._cpu_count_logical: int = psutil.cpu_count(logical=True) or 1
         # Prime psutil cpu_percent
         psutil.cpu_percent(interval=None)
 
@@ -531,6 +534,87 @@ class HardwareCollector:
             self._read_hwinfo()
         return self._hwinfo_catalog
 
+    def _read_top_processes(self) -> dict[str, list[dict[str, Any]]]:
+        now = time.monotonic()
+        if (now - self._last_proc_time) < 2.5 and self._cached_top_procs["by_ram"]:
+            return self._cached_top_procs
+        self._last_proc_time = now
+
+        rows: list[dict[str, Any]] = []
+        n_cpus = max(1, self._cpu_count_logical)
+        try:
+            for proc in psutil.process_iter(["pid", "name", "cpu_percent", "memory_info"]):
+                info = proc.info
+                pid = info.get("pid") or 0
+                name = (info.get("name") or "").strip()
+                if pid == 0 or not name or name.lower() in ("system idle process", "idle", "system"):
+                    continue
+                mem = info.get("memory_info")
+                ram_mb = round((mem.rss / (1024 * 1024)), 0) if mem else 0
+                raw_cpu = info.get("cpu_percent") or 0.0
+                cpu_pct = round(min(100.0, raw_cpu / n_cpus), 1)
+                clean_name = name[:-4] if name.lower().endswith(".exe") else name
+                rows.append({"name": clean_name, "cpu": cpu_pct, "ram_mb": int(ram_mb)})
+        except Exception:
+            pass
+
+        by_cpu = sorted(rows, key=lambda r: (r["cpu"], r["ram_mb"]), reverse=True)[:4]
+        by_ram = sorted(rows, key=lambda r: r["ram_mb"], reverse=True)[:4]
+        self._cached_top_procs = {"by_cpu": by_cpu, "by_ram": by_ram}
+        return self._cached_top_procs
+
+    def _extract_power_fans(self, gpu: dict[str, Any]) -> dict[str, Any]:
+        cpu_w: float | None = None
+        gpu_w: float | None = gpu.get("power_w")
+        fans: list[dict[str, Any]] = []
+
+        cpu_w_candidates: list[tuple[int, float]] = []
+        gpu_w_candidates: list[float] = []
+
+        for item in self._hwinfo_catalog:
+            sid = item.get("id", "")
+            val_obj = self._hwinfo_values.get(sid)
+            if not val_obj:
+                continue
+            val = val_obj.get("value")
+            if not isinstance(val, (int, float)):
+                continue
+            unit = str(item.get("unit", "")).strip().upper()
+            label = str(item.get("label", ""))
+            low = label.lower()
+            grp = str(item.get("group", "")).lower()
+
+            if unit == "W" and val >= 0:
+                if "cpu" in grp or "ryzen" in grp or "intel" in grp or "cpu" in low:
+                    if "package power" in low or "cpu ppt" in low:
+                        cpu_w_candidates.append((0, float(val)))
+                    elif "core power" in low or "total power" in low:
+                        cpu_w_candidates.append((1, float(val)))
+                if gpu_w is None and ("gpu" in grp or "nvidia" in grp or "radeon" in grp) and "power" in low:
+                    gpu_w_candidates.append(float(val))
+            elif unit == "RPM" and val > 0:
+                short_lbl = label.replace("Fan", "").strip() or label
+                if len(short_lbl) > 16:
+                    short_lbl = short_lbl[:16]
+                fans.append({"label": short_lbl, "rpm": int(round(val))})
+
+        if cpu_w_candidates:
+            cpu_w_candidates.sort(key=lambda x: x[0])
+            cpu_w = round(cpu_w_candidates[0][1], 1)
+        if gpu_w is None and gpu_w_candidates:
+            gpu_w = round(gpu_w_candidates[0], 1)
+
+        total_w = None
+        if cpu_w is not None or gpu_w is not None:
+            total_w = round((cpu_w or 0.0) + (gpu_w or 0.0), 1)
+
+        return {
+            "cpu_w": cpu_w,
+            "gpu_w": gpu_w,
+            "total_w": total_w,
+            "fans": fans[:6],
+        }
+
     def collect(self, custom_sensor_ids: list[str] | None = None, demo_fps: bool = False) -> dict[str, Any]:
         # CPU
         cpu_usage = round(psutil.cpu_percent(interval=None), 1)
@@ -732,6 +816,8 @@ class HardwareCollector:
             "disks": disks_list,
             "fps": rtss,
             "uptime": uptime_str,
+            "top_processes": self._read_top_processes(),
+            "power_fans": self._extract_power_fans(gpu),
             "sources": {
                 "nvidia_smi": bool(self._nvidia_available),
                 "hwinfo_connected": self._hwinfo_connected,

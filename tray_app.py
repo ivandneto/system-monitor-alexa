@@ -32,6 +32,7 @@ try:
 except ImportError:
     winreg = None  # type: ignore
 
+from backend.config import APP_VERSION, GITHUB_REPO_URL
 from backend.main import PORT, app, manager  # noqa: E402
 from backend.sensors import get_local_ip  # noqa: E402
 
@@ -223,6 +224,9 @@ def main() -> None:
         set_startup_enabled(not is_startup_enabled())
         icon.update_menu()
 
+    def on_open_github(icon, _item) -> None:
+        webbrowser.open(GITHUB_REPO_URL)
+
     def on_quit(icon, _item) -> None:
         controller.stop()
         icon.stop()
@@ -234,6 +238,7 @@ def main() -> None:
         pystray.MenuItem("Abrir Painel de Controle", on_open_control, default=True),
         pystray.MenuItem("Abrir Tela do Monitor", on_open_monitor),
         pystray.MenuItem("Copiar URL da Echo Show", on_copy_url),
+        pystray.MenuItem(f"GitHub ({APP_VERSION})", on_open_github),
         pystray.Menu.SEPARATOR,
         pystray.MenuItem(
             "Iniciar com o Windows",
@@ -247,7 +252,7 @@ def main() -> None:
     icon = pystray.Icon(
         "SystemMonitorAlexa",
         make_tray_icon("online"),
-        f"System Monitor Alexa — Online ({controller.monitor_url})",
+        f"System Monitor Alexa {APP_VERSION} — Online ({controller.monitor_url})",
         menu,
     )
 

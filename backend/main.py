@@ -11,8 +11,11 @@ from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
+from backend.audio_deck import execute_deck_action, get_audio_state, set_master_volume
 from backend.config import (
+    APP_VERSION,
     DATA_DIR,
+    GITHUB_REPO_URL,
     RESOURCE_DIR,
     get_all_themes,
     load_config,
@@ -60,23 +63,39 @@ current_config: dict[str, Any] = load_config()
 collector = HardwareCollector(lhm_url=current_config.get("lhm_url", ""))
 latest_metrics: dict[str, Any] = {}
 last_client_viewport: dict[str, Any] | None = None
+last_video_debug: dict[str, Any] | None = None
 latest_media_thumb: bytes | None = None
 latest_media_thumb_key: str = ""
 
 
 def _requested_custom_sensor_ids() -> list[str]:
-    blocks = current_config.get("studio_blocks") or []
     ids: list[str] = []
-    for blk in blocks:
-        if isinstance(blk, dict) and blk.get("type") == "hwinfo" and blk.get("sensor_id"):
-            ids.append(str(blk["sensor_id"]))
+    block_lists = [current_config.get("studio_blocks") or []]
+    for pg in current_config.get("studio_pages") or []:
+        if isinstance(pg, dict) and isinstance(pg.get("blocks"), list):
+            block_lists.append(pg["blocks"])
+    for blocks in block_lists:
+        for blk in blocks:
+            if isinstance(blk, dict) and blk.get("type") == "hwinfo" and blk.get("sensor_id"):
+                sid = str(blk["sensor_id"])
+                if sid not in ids:
+                    ids.append(sid)
     return ids
 
 
 async def _read_now_playing() -> dict[str, Any]:
-    """Reads currently playing media title, artist & album thumbnail from Windows SMTC."""
+    """Reads currently playing media title, artist, timeline & album thumbnail from Windows SMTC."""
     global latest_media_thumb, latest_media_thumb_key
-    empty = {"active": False, "title": "", "artist": "", "playing": False, "has_thumb": False, "thumb_key": ""}
+    empty = {
+        "active": False,
+        "title": "",
+        "artist": "",
+        "playing": False,
+        "has_thumb": False,
+        "thumb_key": "",
+        "position_sec": 0,
+        "duration_sec": 0,
+    }
     try:
         from winrt.windows.media.control import (
             GlobalSystemMediaTransportControlsSessionManager as MediaManager,
@@ -100,6 +119,15 @@ async def _read_now_playing() -> dict[str, Any]:
                 pb = sess.get_playback_info()
                 is_playing = int(pb.playback_status) == 4  # Playing
                 prio = 0 if is_playing else 1
+                pos_sec = 0
+                dur_sec = 0
+                try:
+                    tl = sess.get_timeline_properties()
+                    if tl is not None:
+                        pos_sec = max(0, int(tl.position.total_seconds()))
+                        dur_sec = max(0, int(tl.end_time.total_seconds()))
+                except Exception:
+                    pass
                 cand = {
                     "active": True,
                     "title": title,
@@ -107,6 +135,8 @@ async def _read_now_playing() -> dict[str, Any]:
                     "playing": is_playing,
                     "has_thumb": False,
                     "thumb_key": "",
+                    "position_sec": pos_sec,
+                    "duration_sec": dur_sec,
                 }
                 if best is None or prio < best[0]:
                     best = (prio, cand, info.thumbnail)
@@ -155,8 +185,9 @@ async def metrics_loop() -> None:
             )
             if tick % 2 == 0:
                 cached_media = await _read_now_playing()
+            audio_state = await asyncio.to_thread(get_audio_state)
             tick += 1
-            data["media"] = cached_media
+            data["media"] = {**cached_media, **audio_state}
             latest_metrics = data
             await manager.broadcast({"type": "metrics", "data": data})
         except asyncio.CancelledError:
@@ -213,6 +244,8 @@ async def api_info() -> JSONResponse:
     ip = get_local_ip()
     return JSONResponse(
         {
+            "version": APP_VERSION,
+            "github_url": GITHUB_REPO_URL,
             "local_ip": ip,
             "port": PORT,
             "monitor_url": f"http://{ip}:{PORT}/",
@@ -221,6 +254,7 @@ async def api_info() -> JSONResponse:
             "sources": latest_metrics.get("sources", {}),
             "disks": latest_metrics.get("disks", []),
             "client_viewport": last_client_viewport,
+            "video_debug": last_video_debug,
         }
     )
 
@@ -248,6 +282,20 @@ async def api_media_thumbnail():
     # Detect PNG vs JPEG magic bytes
     media_type = "image/png" if latest_media_thumb[:4] == b"\x89PNG" else "image/jpeg"
     return Response(content=latest_media_thumb, media_type=media_type)
+
+
+@app.post("/api/media/volume/{level}")
+async def api_media_set_volume(level: int) -> JSONResponse:
+    state = await asyncio.to_thread(set_master_volume, level)
+    return JSONResponse({"ok": True, **state})
+
+
+@app.post("/api/deck/run")
+async def api_deck_run(payload: dict[str, Any]) -> JSONResponse:
+    action = str(payload.get("action", "")).strip()
+    value = str(payload.get("value", "")).strip()
+    result = await asyncio.to_thread(execute_deck_action, action, value)
+    return JSONResponse(result)
 
 
 @app.post("/api/media/{action}")
@@ -382,7 +430,7 @@ async def api_list_backgrounds() -> JSONResponse:
     # Built-in backgrounds
     if BUILTIN_BG_DIR.exists():
         for path in sorted(BUILTIN_BG_DIR.iterdir()):
-            if path.is_file() and path.suffix.lower() in exts:
+            if path.is_file() and path.suffix.lower() in exts and not path.name.startswith("icon-"):
                 seen.add(path.name)
                 items.append(
                     {
@@ -394,7 +442,7 @@ async def api_list_backgrounds() -> JSONResponse:
     # User-uploaded backgrounds (when running as frozen .exe)
     if BG_DIR != BUILTIN_BG_DIR and BG_DIR.exists():
         for path in sorted(BG_DIR.iterdir()):
-            if path.is_file() and path.suffix.lower() in exts and path.name not in seen:
+            if path.is_file() and path.suffix.lower() in exts and not path.name.startswith("icon-") and path.name not in seen:
                 items.append(
                     {
                         "name": path.stem.replace("-", " ").replace("_", " ").title(),
@@ -430,12 +478,29 @@ async def api_upload_background(payload: dict[str, Any]) -> JSONResponse:
         return JSONResponse({"error": "Arquivo maior que 50 MB."}, status_code=400)
 
     ext = Path(filename).suffix.lower()
-    if ext not in {".png", ".jpg", ".jpeg", ".webp", ".gif", ".mp4", ".webm"}:
+    if ext not in {".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg", ".mp4", ".webm"}:
         ext = ".png"
 
     stem = re.sub(r"[^a-z0-9]+", "-", Path(filename).stem.lower()).strip("-") or "custom"
     out_name = f"{stem}-{int(time.time())}{ext}"
-    (BG_DIR / out_name).write_bytes(raw)
+    out_path = BG_DIR / out_name
+    out_path.write_bytes(raw)
+    if ext == ".mp4":
+        try:
+            import shutil
+            import subprocess
+            ff = shutil.which("ffmpeg")
+            if ff:
+                tmp_mp4 = BG_DIR / f".opt-{out_name}"
+                r = subprocess.run(
+                    [ff, "-y", "-loglevel", "error", "-i", str(out_path), "-c:v", "copy", "-an", "-movflags", "+faststart", str(tmp_mp4)],
+                    timeout=20,
+                    creationflags=0x08000000 if os.name == "nt" else 0,
+                )
+                if r.returncode == 0 and tmp_mp4.exists():
+                    os.replace(tmp_mp4, out_path)
+        except Exception:
+            pass
     url_prefix = "/user-backgrounds" if BG_DIR != BUILTIN_BG_DIR else "/assets/backgrounds"
     return JSONResponse({"filename": out_name, "url": f"{url_prefix}/{out_name}"})
 
@@ -463,7 +528,7 @@ def _detect_echo_model(phys_w: int, phys_h: int, ua: str) -> str:
 
 @app.websocket("/ws/metrics")
 async def ws_metrics(ws: WebSocket) -> None:
-    global last_client_viewport
+    global last_client_viewport, last_video_debug
     await manager.connect(ws)
     try:
         # Send current config & latest metrics immediately on connect
@@ -474,7 +539,9 @@ async def ws_metrics(ws: WebSocket) -> None:
             raw = await ws.receive_text()
             try:
                 msg = json.loads(raw)
-                if msg.get("type") == "viewport" and not msg.get("is_preview"):
+                if msg.get("type") == "video_debug":
+                    last_video_debug = msg
+                elif msg.get("type") == "viewport" and not msg.get("is_preview"):
                     w = int(msg.get("width", 0))
                     h = int(msg.get("height", 0))
                     dpr = float(msg.get("dpr", 1.0))
