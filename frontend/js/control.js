@@ -28,6 +28,7 @@
     newThemeCategory: document.getElementById("new-theme-category"),
     newThemeName: document.getElementById("new-theme-name"),
     btnSaveTheme: document.getElementById("btn-save-theme"),
+    btnAutoColors: document.getElementById("btn-auto-colors"),
 
     cfgCpuLabel: document.getElementById("cfg-cpu-label"),
     cfgGpuLabel: document.getElementById("cfg-gpu-label"),
@@ -59,6 +60,44 @@
     btnAddHwinfo: document.getElementById("btn-add-hwinfo"),
     btnRefreshHwinfo: document.getElementById("btn-refresh-hwinfo"),
     btnResetStudio: document.getElementById("btn-reset-studio"),
+
+    studioPageTabs: document.getElementById("studio-page-tabs"),
+    newPageName: document.getElementById("new-page-name"),
+    btnAddPage: document.getElementById("btn-add-page"),
+    btnDelPage: document.getElementById("btn-del-page"),
+    layoutNameInput: document.getElementById("layout-name-input"),
+    btnSaveLayout: document.getElementById("btn-save-layout"),
+    savedLayoutsList: document.getElementById("saved-layouts-list"),
+
+    cfgAlertEnabled: document.getElementById("cfg-alert-enabled"),
+    cfgAlertCpu: document.getElementById("cfg-alert-cpu"),
+    cfgAlertGpu: document.getElementById("cfg-alert-gpu"),
+    cfgNightEnabled: document.getElementById("cfg-night-enabled"),
+    cfgNightStart: document.getElementById("cfg-night-start"),
+    cfgNightEnd: document.getElementById("cfg-night-end"),
+    cfgNightBrightness: document.getElementById("cfg-night-brightness"),
+    nightBrightnessVal: document.getElementById("night-brightness-val"),
+
+    apAppInput: document.getElementById("ap-app-input"),
+    apThemeSelect: document.getElementById("ap-theme-select"),
+    apLayoutSelect: document.getElementById("ap-layout-select"),
+    btnAddAp: document.getElementById("btn-add-ap"),
+    apRulesList: document.getElementById("ap-rules-list"),
+
+    deckBtnList: document.getElementById("deck-btn-list"),
+    deckNewLabel: document.getElementById("deck-new-label"),
+    deckNewAction: document.getElementById("deck-new-action"),
+    deckNewValue: document.getElementById("deck-new-value"),
+    deckIconPicker: document.getElementById("deck-icon-picker"),
+    deckIconUpload: document.getElementById("deck-icon-upload"),
+    deckCustomIconLabel: document.getElementById("deck-custom-icon-label"),
+    btnAddDeck: document.getElementById("btn-add-deck"),
+
+    btnCafe: document.getElementById("btn-cafe"),
+    cafeModal: document.getElementById("cafe-modal"),
+    cafeClose: document.getElementById("cafe-close"),
+    cafePixInput: document.getElementById("cafe-pix-input"),
+    cafeCopyBtn: document.getElementById("cafe-copy-btn"),
 
     deviceSwitcher: document.getElementById("device-switcher"),
     btnEchoReal: document.getElementById("btn-echo-real"),
@@ -148,6 +187,21 @@
     els.cfgKeepAwake.checked = cfg.keep_awake !== false;
     els.cfgStudioMode.checked = Boolean(cfg.studio_mode);
     els.studioTools.classList.toggle("disabled", !els.cfgStudioMode.checked);
+
+    if (els.cfgAlertEnabled) els.cfgAlertEnabled.checked = cfg.alert_enabled !== false;
+    if (els.cfgAlertCpu) els.cfgAlertCpu.value = String(cfg.alert_cpu_temp ?? 85);
+    if (els.cfgAlertGpu) els.cfgAlertGpu.value = String(cfg.alert_gpu_temp ?? 82);
+    if (els.cfgNightEnabled) els.cfgNightEnabled.checked = Boolean(cfg.night_mode_enabled);
+    if (els.cfgNightStart) els.cfgNightStart.value = cfg.night_start || "23:00";
+    if (els.cfgNightEnd) els.cfgNightEnd.value = cfg.night_end || "07:00";
+    if (els.cfgNightBrightness) {
+      els.cfgNightBrightness.value = String(cfg.night_brightness ?? 35);
+      els.nightBrightnessVal.textContent = `${cfg.night_brightness ?? 35}%`;
+    }
+    renderStudioPages();
+    renderSavedLayouts();
+    renderAutoProfiles();
+    renderDeckEditor();
   }
 
   function readConfigFromForm() {
@@ -180,6 +234,13 @@
       studio_blocks: Array.isArray(currentConfig.studio_blocks) && currentConfig.studio_blocks.length > 0
         ? currentConfig.studio_blocks
         : DEFAULT_STUDIO_BLOCKS.map((b) => Object.assign({}, b)),
+      alert_enabled: els.cfgAlertEnabled ? els.cfgAlertEnabled.checked : true,
+      alert_cpu_temp: els.cfgAlertCpu ? Number(els.cfgAlertCpu.value || 85) : 85,
+      alert_gpu_temp: els.cfgAlertGpu ? Number(els.cfgAlertGpu.value || 82) : 82,
+      night_mode_enabled: els.cfgNightEnabled ? els.cfgNightEnabled.checked : false,
+      night_start: els.cfgNightStart ? els.cfgNightStart.value : "23:00",
+      night_end: els.cfgNightEnd ? els.cfgNightEnd.value : "07:00",
+      night_brightness: els.cfgNightBrightness ? Number(els.cfgNightBrightness.value || 35) : 35,
     });
   }
 
@@ -217,8 +278,12 @@
     backgrounds.forEach((bg) => {
       const item = document.createElement("div");
       item.className = "bg-thumb" + (currentConfig.bg_image === bg.url ? " active" : "");
-      item.style.backgroundImage = `url("${bg.url}")`;
-      item.innerHTML = `<span>${bg.name}</span>`;
+      if (/\.(mp4|webm)(\?.*)?$/i.test(bg.url)) {
+        item.innerHTML = `<video src="${bg.url}#t=1" muted playsinline preload="metadata" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;"></video><span>▶ ${bg.name}</span>`;
+      } else {
+        item.style.backgroundImage = `url("${bg.url}")`;
+        item.innerHTML = `<span>${bg.name}</span>`;
+      }
       item.addEventListener("click", () => {
         currentConfig.bg_image = bg.url;
         if (Number(els.cfgBgOpacity.value) < 15) {
@@ -335,6 +400,8 @@
     const res = await fetch("/api/themes");
     themes = await res.json();
     renderThemes();
+    populateAutoProfileThemes();
+    renderAutoProfiles();
   }
 
   async function loadBackgrounds() {
@@ -348,6 +415,10 @@
       const res = await fetch("/api/info");
       const info = await res.json();
       els.echoUrl.textContent = info.monitor_url;
+      const verEl = document.getElementById("app-version");
+      if (verEl && info.version) verEl.textContent = info.version;
+      const ghEl = document.getElementById("github-link");
+      if (ghEl && info.github_url) ghEl.href = info.github_url;
       els.badgeClients.textContent = `Telas: ${info.connected_clients}`;
       els.badgeClients.classList.toggle("ok", info.connected_clients > 0);
 
@@ -478,6 +549,13 @@
   });
 
   function ensureStudioBlocks() {
+    const pages = Array.isArray(currentConfig.studio_pages) ? currentConfig.studio_pages : [];
+    if (pages.length > 0) {
+      const idx = Math.max(0, Math.min(pages.length - 1, Number(currentConfig.active_page || 0)));
+      if (!Array.isArray(pages[idx].blocks)) pages[idx].blocks = [];
+      currentConfig.studio_blocks = pages[idx].blocks;
+      return pages[idx].blocks;
+    }
     if (!Array.isArray(currentConfig.studio_blocks)) {
       currentConfig.studio_blocks = DEFAULT_STUDIO_BLOCKS.map((b) => Object.assign({}, b));
     }
@@ -502,7 +580,10 @@
         net: { w: 35, h: 14 },
         nowplaying: { w: 36, h: 20 },
         playback: { w: 26, h: 12 },
-        volume: { w: 26, h: 12 },
+        volume: { w: 28, h: 16 },
+        deck: { w: 42, h: 20 },
+        procs: { w: 32, h: 24 },
+        powerfans: { w: 32, h: 22 },
         clock: { w: 94, h: 11 },
       };
       const sz = defaults[type] || { w: 30, h: 30 };
@@ -612,10 +693,364 @@
   window.addEventListener("message", (evt) => {
     if (evt.data && evt.data.type === "studio_blocks_changed" && Array.isArray(evt.data.blocks)) {
       currentConfig.studio_blocks = evt.data.blocks;
+      if (Array.isArray(evt.data.pages)) {
+        currentConfig.studio_pages = evt.data.pages;
+      }
       pushConfigDebounced(true);
       showToast("Layout salvo!");
     }
   });
+
+  // --- Multi-Page Studio Mode ---
+  function renderStudioPages() {
+    if (!els.studioPageTabs) return;
+    const pages = Array.isArray(currentConfig.studio_pages) ? currentConfig.studio_pages : [];
+    els.studioPageTabs.innerHTML = "";
+    if (pages.length === 0) {
+      const span = document.createElement("span");
+      span.className = "hint";
+      span.textContent = "Tela única ativa. Clique em + Nova Tela para criar páginas com swipe!";
+      els.studioPageTabs.appendChild(span);
+      return;
+    }
+    const activeIdx = Math.max(0, Math.min(pages.length - 1, Number(currentConfig.active_page || 0)));
+    pages.forEach((pg, idx) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "btn btn-sm" + (idx === activeIdx ? " btn-accent" : "");
+      b.textContent = pg.name || `Tela ${idx + 1}`;
+      b.addEventListener("click", () => {
+        currentConfig.active_page = idx;
+        currentConfig.studio_blocks = pg.blocks || [];
+        renderStudioPages();
+        pushConfigDebounced(true);
+      });
+      els.studioPageTabs.appendChild(b);
+    });
+  }
+
+  if (els.btnAddPage) {
+    els.btnAddPage.addEventListener("click", () => {
+      const name = (els.newPageName.value || "").trim() || `Tela ${(currentConfig.studio_pages || []).length + 1}`;
+      if (!Array.isArray(currentConfig.studio_pages) || currentConfig.studio_pages.length === 0) {
+        currentConfig.studio_pages = [
+          { id: "pg-1", name: "Principal", blocks: ensureStudioBlocks().map((b) => Object.assign({}, b)) },
+        ];
+      }
+      currentConfig.studio_pages.push({
+        id: `pg-${Date.now()}`,
+        name,
+        blocks: [{ id: `blk-clock-${Date.now()}`, type: "clock", x: 2, y: 2, w: 96, h: 11 }],
+      });
+      currentConfig.active_page = currentConfig.studio_pages.length - 1;
+      currentConfig.studio_blocks = currentConfig.studio_pages[currentConfig.active_page].blocks;
+      els.newPageName.value = "";
+      renderStudioPages();
+      pushConfigDebounced(true);
+      showToast(`Tela "${name}" criada!`);
+    });
+  }
+
+  if (els.btnDelPage) {
+    els.btnDelPage.addEventListener("click", () => {
+      const pages = Array.isArray(currentConfig.studio_pages) ? currentConfig.studio_pages : [];
+      if (pages.length <= 1) {
+        currentConfig.studio_pages = [];
+        currentConfig.active_page = 0;
+        renderStudioPages();
+        pushConfigDebounced(true);
+        showToast("Modo tela única restaurado!");
+        return;
+      }
+      const idx = Math.max(0, Math.min(pages.length - 1, Number(currentConfig.active_page || 0)));
+      pages.splice(idx, 1);
+      currentConfig.active_page = Math.max(0, idx - 1);
+      currentConfig.studio_blocks = pages[currentConfig.active_page].blocks || [];
+      renderStudioPages();
+      pushConfigDebounced(true);
+      showToast("Tela removida!");
+    });
+  }
+
+  // --- Saved Studio Layout Presets ---
+  function renderSavedLayouts() {
+    if (!els.savedLayoutsList) return;
+    const list = Array.isArray(currentConfig.saved_layouts) ? currentConfig.saved_layouts : [];
+    els.savedLayoutsList.innerHTML = "";
+    if (els.apLayoutSelect) {
+      els.apLayoutSelect.innerHTML = '<option value="">Manter atual</option>';
+      list.forEach((l) => {
+        const opt = document.createElement("option");
+        opt.value = l.id;
+        opt.textContent = l.name;
+        els.apLayoutSelect.appendChild(opt);
+      });
+    }
+    list.forEach((lay) => {
+      const wrap = document.createElement("div");
+      wrap.style.cssText = "display:inline-flex;align-items:center;gap:4px;";
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "btn btn-sm";
+      btn.textContent = lay.name;
+      btn.addEventListener("click", () => {
+        const cloned = (lay.blocks || []).map((b) => Object.assign({}, b));
+        currentConfig.studio_mode = true;
+        els.cfgStudioMode.checked = true;
+        els.studioTools.classList.remove("disabled");
+        if (Array.isArray(currentConfig.studio_pages) && currentConfig.studio_pages.length > 0) {
+          const idx = Math.max(0, Math.min(currentConfig.studio_pages.length - 1, Number(currentConfig.active_page || 0)));
+          currentConfig.studio_pages[idx].blocks = cloned;
+        }
+        currentConfig.studio_blocks = cloned;
+        pushConfigDebounced(true);
+        showToast(`Layout "${lay.name}" aplicado!`);
+      });
+      const del = document.createElement("button");
+      del.type = "button";
+      del.className = "btn btn-ghost btn-sm";
+      del.textContent = "×";
+      del.addEventListener("click", () => {
+        currentConfig.saved_layouts = list.filter((x) => x.id !== lay.id);
+        renderSavedLayouts();
+        pushConfigDebounced(true);
+      });
+      wrap.appendChild(btn);
+      wrap.appendChild(del);
+      els.savedLayoutsList.appendChild(wrap);
+    });
+  }
+
+  if (els.btnSaveLayout) {
+    els.btnSaveLayout.addEventListener("click", () => {
+      const name = (els.layoutNameInput.value || "").trim();
+      if (!name) {
+        showToast("Digite um nome para o layout!");
+        return;
+      }
+      if (!Array.isArray(currentConfig.saved_layouts)) currentConfig.saved_layouts = [];
+      currentConfig.saved_layouts.push({
+        id: `lay-${Date.now()}`,
+        name,
+        blocks: ensureStudioBlocks().map((b) => Object.assign({}, b)),
+      });
+      els.layoutNameInput.value = "";
+      renderSavedLayouts();
+      pushConfigDebounced(true);
+      showToast(`Layout "${name}" salvo!`);
+    });
+  }
+
+  // --- Thermal Alerts & Night Mode ---
+  [els.cfgAlertEnabled, els.cfgAlertCpu, els.cfgAlertGpu, els.cfgNightEnabled, els.cfgNightStart, els.cfgNightEnd].forEach((inp) => {
+    if (inp) inp.addEventListener("change", () => pushConfigDebounced(true));
+  });
+  if (els.cfgNightBrightness) {
+    els.cfgNightBrightness.addEventListener("input", () => {
+      els.nightBrightnessVal.textContent = `${els.cfgNightBrightness.value}%`;
+      pushConfigDebounced(false);
+    });
+  }
+
+  // --- Auto-Profile by Game ---
+  function populateAutoProfileThemes() {
+    if (!els.apThemeSelect) return;
+    els.apThemeSelect.innerHTML = "";
+    themes.forEach((t) => {
+      const opt = document.createElement("option");
+      opt.value = t.id;
+      opt.textContent = `[${t.category || "Tema"}] ${t.name}`;
+      els.apThemeSelect.appendChild(opt);
+    });
+  }
+
+  function renderAutoProfiles() {
+    if (!els.apRulesList) return;
+    const rules = Array.isArray(currentConfig.auto_profiles) ? currentConfig.auto_profiles : [];
+    els.apRulesList.innerHTML = "";
+    rules.forEach((r, idx) => {
+      const themeObj = themes.find((t) => t.id === r.preset_id);
+      const row = document.createElement("div");
+      row.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);border-radius:8px;font-size:12px;";
+      row.innerHTML = `<span><strong>${r.app}</strong> → ${themeObj ? themeObj.name : r.preset_id}</span>`;
+      const del = document.createElement("button");
+      del.type = "button";
+      del.className = "btn btn-ghost btn-sm";
+      del.textContent = "×";
+      del.addEventListener("click", () => {
+        currentConfig.auto_profiles = rules.filter((_, i) => i !== idx);
+        renderAutoProfiles();
+        pushConfigDebounced(true);
+      });
+      row.appendChild(del);
+      els.apRulesList.appendChild(row);
+    });
+  }
+
+  if (els.btnAddAp) {
+    els.btnAddAp.addEventListener("click", () => {
+      const app = (els.apAppInput.value || "").trim();
+      const preset_id = els.apThemeSelect.value;
+      const layout_id = els.apLayoutSelect ? els.apLayoutSelect.value : "";
+      if (!app || !preset_id) {
+        showToast("Digite o nome do jogo e escolha um tema!");
+        return;
+      }
+      if (!Array.isArray(currentConfig.auto_profiles)) currentConfig.auto_profiles = [];
+      currentConfig.auto_profiles.push({ app, preset_id, layout_id });
+      els.apAppInput.value = "";
+      renderAutoProfiles();
+      pushConfigDebounced(true);
+      showToast(`Auto-Profile para "${app}" salvo!`);
+    });
+  }
+
+  // --- Stream Deck Button Customizer (20 HUD Icons + Custom PNG/SVG Upload) ---
+  const DECK_ICON_SVGS = {
+    bolt: '<svg viewBox="0 0 24 24"><path d="M11 21h-1l1-7H7.5c-.58 0-.57-.32-.38-.66.19-.34.05-.08.07-.12C8.48 10.94 10.42 7.54 13 3h1l-1 7h3.5c.49 0 .56.33.47.51l-.07.15C12.96 17.55 11 21 11 21z"/></svg>',
+    mic: '<svg viewBox="0 0 24 24"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.91-3c-.49 0-.9.36-.98.85C16.52 14.2 14.47 16 12 16s-4.52-1.8-4.93-4.15c-.08-.49-.49-.85-.98-.85-.61 0-1.09.54-1 1.14.49 3 2.89 5.35 5.91 5.78V20c0 .55.45 1 1 1s1-.45 1-1v-2.08c3.02-.43 5.42-2.78 5.91-5.78.1-.6-.39-1.14-1-1.14z"/></svg>',
+    discord: '<svg viewBox="0 0 24 24"><path d="M20.3 4.4A19.8 19.8 0 0 0 15.4 3l-.6 1.3a18.3 18.3 0 0 0-5.6 0L8.6 3a19.8 19.8 0 0 0-4.9 1.4C.6 9.1-.2 13.7.2 18.2a20 20 0 0 0 6 3l1.3-2.1a13 13 0 0 1-2-.9l.5-.4a14.2 14.2 0 0 0 12 0l.5.4a13 13 0 0 1-2 .9l1.3 2.1a20 20 0 0 0 6-3c.5-5.2-.8-9.7-3.5-13.8zM8.5 15.3c-1.2 0-2.1-1.1-2.1-2.4s.9-2.4 2.1-2.4 2.1 1.1 2.1 2.4-.9 2.4-2.1 2.4zm7 0c-1.2 0-2.1-1.1-2.1-2.4s.9-2.4 2.1-2.4 2.1 1.1 2.1 2.4-.9 2.4-2.1 2.4z"/></svg>',
+    youtube: '<svg viewBox="0 0 24 24"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z"/></svg>',
+    spotify: '<svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm4.6 14.4a.8.8 0 0 1-1.1.3c-3-1.8-6.7-2.2-11.1-1.2a.8.8 0 1 1-.3-1.5c4.8-1.1 9-.6 12.2 1.4.4.2.5.7.3 1zm1.2-2.7a1 1 0 0 1-1.3.3c-3.4-2.1-8.5-2.7-12.5-1.5a1 1 0 1 1-.6-1.9c4.6-1.4 10.3-.7 14.1 1.7.5.3.6.9.3 1.4zm.1-2.8C13.9 8.5 7.3 8.3 3.5 9.4a1.2 1.2 0 1 1-.7-2.2c4.4-1.3 11.7-1.1 16.3 1.6a1.2 1.2 0 0 1-1.2 2.1z"/></svg>',
+    gamepad: '<svg viewBox="0 0 24 24"><path d="M21 6H3c-1.1 0-2 .9-2 2v8c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-10 7H8v3H6v-3H3v-2h3V8h2v3h3v2zm4.5 2a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm4-3a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z"/></svg>',
+    target: '<svg viewBox="0 0 24 24"><path d="M12 2v2.07A8.01 8.01 0 0 1 19.93 11H22v2h-2.07A8.01 8.01 0 0 1 13 19.93V22h-2v-2.07A8.01 8.01 0 0 1 4.07 13H2v-2h2.07A8.01 8.01 0 0 1 11 4.07V2h1zm0 4a6 6 0 1 0 0 12 6 6 0 0 0 0-12zm0 4a2 2 0 1 1 0 4 2 2 0 0 1 0-4z"/></svg>',
+    clip: '<svg viewBox="0 0 24 24"><path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/></svg>',
+    camera: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M9 2L7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z"/></svg>',
+    audio: '<svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 0 0-9 9v7c0 1.1.9 2 2 2h4v-8H5v-1c0-3.87 3.13-7 7-7s7 3.13 7 7v1h-4v8h4c1.1 0 2-.9 2-2v-7a9 9 0 0 0-9-9z"/></svg>',
+    browser: '<svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm7.9 9h-3.1a15.3 15.3 0 0 0-1.4-5 8 8 0 0 1 4.5 5zM12 4c.8 1.2 1.5 3 1.9 5h-3.8c.4-2 1.1-3.8 1.9-5zM4.1 13h3.1c.2 1.8.7 3.6 1.4 5a8 8 0 0 1-4.5-5zm3.1-2H4.1a8 8 0 0 1 4.5-5c-.7 1.4-1.2 3.2-1.4 5zM12 20c-.8-1.2-1.5-3-1.9-5h3.8c-.4 2-1.1 3.8-1.9 5zm2.2-7H9.8a13.3 13.3 0 0 1 0-2h4.4a13.3 13.3 0 0 1 0 2zm1.2 5c.7-1.4 1.2-3.2 1.4-5h3.1a8 8 0 0 1-4.5 5z"/></svg>',
+    rec: '<svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 15a5 5 0 1 1 0-10 5 5 0 0 1 0 10z"/></svg>',
+    folder: '<svg viewBox="0 0 24 24"><path d="M10 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z"/></svg>',
+    terminal: '<svg viewBox="0 0 24 24"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm-12.6 11.4L6 14l2.6-2.6L6 8.8l1.4-1.4 4 4-4 4zm10.6.6h-6v-2h6v2z"/></svg>',
+    cpu: '<svg viewBox="0 0 24 24"><path d="M9 3v2H7c-1.1 0-2 .9-2 2v2H3v2h2v2H3v2h2v2c0 1.1.9 2 2 2h2v2h2v-2h2v2h2v-2h2c1.1 0 2-.9 2-2v-2h2v-2h-2v-2h2V9h-2V7c0-1.1-.9-2-2-2h-2V3h-2v2h-2V3H9zm0 6h6v6H9V9z"/></svg>',
+    lock: '<svg viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>',
+    power: '<svg viewBox="0 0 24 24"><path d="M13 3h-2v10h2V3zm4.8 2.2l-1.4 1.4A6.96 6.96 0 0 1 19 12c0 3.87-3.13 7-7 7s-7-3.13-7-7c0-2.16.98-4.09 2.52-5.37L6.1 5.2A8.96 8.96 0 0 0 3 12a9 9 0 1 0 18 0c0-2.74-1.23-5.18-3.2-6.8z"/></svg>',
+    music: '<svg viewBox="0 0 24 24"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg>',
+    bell: '<svg viewBox="0 0 24 24"><path d="M12 22a2 2 0 0 0 2-2h-4a2 2 0 0 0 2 2zm6-6v-5c0-3.07-1.63-5.64-4.5-6.32V4a1.5 1.5 0 0 0-3 0v.68C7.64 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg>',
+    star: '<svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>',
+  };
+
+  let selectedDeckIcon = "bolt";
+  let uploadedDeckIconUrl = "";
+
+  if (els.deckIconPicker) {
+    Object.entries(DECK_ICON_SVGS).forEach(([key, svg]) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "deck-ico-opt" + (key === selectedDeckIcon ? " active" : "");
+      b.title = key;
+      b.innerHTML = svg;
+      b.addEventListener("click", () => {
+        selectedDeckIcon = key;
+        uploadedDeckIconUrl = "";
+        if (els.deckCustomIconLabel) els.deckCustomIconLabel.textContent = "";
+        els.deckIconPicker.querySelectorAll(".deck-ico-opt").forEach((x) => x.classList.remove("active"));
+        b.classList.add("active");
+      });
+      els.deckIconPicker.appendChild(b);
+    });
+  }
+
+  if (els.deckIconUpload) {
+    els.deckIconUpload.addEventListener("change", () => {
+      const file = els.deckIconUpload.files && els.deckIconUpload.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async () => {
+        const res = await fetch("/api/backgrounds/upload", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ filename: `icon-${file.name}`, data: reader.result }),
+        });
+        if (res.ok) {
+          const up = await res.json();
+          uploadedDeckIconUrl = up.url;
+          if (els.deckCustomIconLabel) els.deckCustomIconLabel.textContent = `✓ ${file.name}`;
+          if (els.deckIconPicker) {
+            els.deckIconPicker.querySelectorAll(".deck-ico-opt").forEach((x) => x.classList.remove("active"));
+          }
+          showToast("Ícone enviado! Ele vai usar a cor do tema automaticamente.");
+        }
+        els.deckIconUpload.value = "";
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function renderDeckEditor() {
+    if (!els.deckBtnList) return;
+    const list = Array.isArray(currentConfig.deck_buttons) ? currentConfig.deck_buttons : [];
+    els.deckBtnList.innerHTML = "";
+    list.forEach((b, idx) => {
+      const chip = document.createElement("div");
+      chip.style.cssText = "display:inline-flex;align-items:center;gap:6px;padding:4px 8px;background:rgba(0,240,255,0.08);border:1px solid rgba(0,240,255,0.3);border-radius:6px;font-size:12px;";
+      chip.innerHTML = `<span>${b.label}</span>`;
+      const del = document.createElement("button");
+      del.type = "button";
+      del.style.cssText = "background:none;border:none;color:#ff4d6d;cursor:pointer;font-weight:900;";
+      del.textContent = "×";
+      del.addEventListener("click", () => {
+        currentConfig.deck_buttons = list.filter((_, i) => i !== idx);
+        renderDeckEditor();
+        pushConfigDebounced(true);
+      });
+      chip.appendChild(del);
+      els.deckBtnList.appendChild(chip);
+    });
+  }
+
+  if (els.btnAddDeck) {
+    els.btnAddDeck.addEventListener("click", () => {
+      const label = (els.deckNewLabel.value || "").trim().toUpperCase();
+      const action = els.deckNewAction.value;
+      const value = (els.deckNewValue.value || "").trim();
+      if (!label) {
+        showToast("Digite um rótulo para o botão!");
+        return;
+      }
+      if (!Array.isArray(currentConfig.deck_buttons)) currentConfig.deck_buttons = [];
+      currentConfig.deck_buttons.push({
+        id: `btn-${Date.now()}`,
+        label,
+        icon: selectedDeckIcon || "bolt",
+        custom_icon: uploadedDeckIconUrl || "",
+        action,
+        value,
+      });
+      els.deckNewLabel.value = "";
+      els.deckNewValue.value = "";
+      uploadedDeckIconUrl = "";
+      if (els.deckCustomIconLabel) els.deckCustomIconLabel.textContent = "";
+      renderDeckEditor();
+      pushConfigDebounced(true);
+      showToast(`Botão "${label}" adicionado ao Stream Deck!`);
+    });
+  }
+
+  // --- Modal: Me paga um café (Pix) ---
+  if (els.btnCafe && els.cafeModal) {
+    els.btnCafe.addEventListener("click", () => {
+      els.cafeModal.style.display = "flex";
+    });
+    if (els.cafeClose) {
+      els.cafeClose.addEventListener("click", () => {
+        els.cafeModal.style.display = "none";
+      });
+    }
+    els.cafeModal.addEventListener("click", (e) => {
+      if (e.target === els.cafeModal) els.cafeModal.style.display = "none";
+    });
+    if (els.cafeCopyBtn && els.cafePixInput) {
+      els.cafeCopyBtn.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(els.cafePixInput.value);
+        } catch (_e) {
+          els.cafePixInput.select();
+          document.execCommand("copy");
+        }
+        showToast('Pix copiado! Cole no app do banco em "Pix copia e cola" ☕');
+      });
+    }
+  }
 
   els.cfgBrightness.addEventListener("input", () => {
     els.brightnessVal.textContent = `${els.cfgBrightness.value}%`;
@@ -641,6 +1076,160 @@
     els.cardOpacityVal.textContent = `${els.cfgCardOpacity.value}%`;
     pushConfigDebounced(false);
   });
+
+  // --- Auto-Extract Theme Palette from Current Background Image / Video ---
+  function rgbToHsl(r, g, b) {
+    r /= 255; g /= 255; b /= 255;
+    const max = Math.max(r, g, b), min = Math.min(r, g, b);
+    let h = 0, s = 0;
+    const l = (max + min) / 2;
+    if (max !== min) {
+      const d = max - min;
+      s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+      if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) / 6;
+      else if (max === g) h = ((b - r) / d + 2) / 6;
+      else h = ((r - g) / d + 4) / 6;
+    }
+    return [h * 360, s * 100, l * 100];
+  }
+
+  function hslToHex(h, s, l) {
+    h = ((h % 360) + 360) % 360;
+    s = Math.max(0, Math.min(100, s)) / 100;
+    l = Math.max(0, Math.min(100, l)) / 100;
+    const c = (1 - Math.abs(2 * l - 1)) * s;
+    const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+    const m = l - c / 2;
+    let r = 0, g = 0, b = 0;
+    if (h < 60) [r, g, b] = [c, x, 0];
+    else if (h < 120) [r, g, b] = [x, c, 0];
+    else if (h < 180) [r, g, b] = [0, c, x];
+    else if (h < 240) [r, g, b] = [0, x, c];
+    else if (h < 300) [r, g, b] = [x, 0, c];
+    else [r, g, b] = [c, 0, x];
+    const toHex = (v) => Math.round((v + m) * 255).toString(16).padStart(2, "0");
+    return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+  }
+
+  function extractPaletteFromCanvas(canvas) {
+    const ctx = canvas.getContext("2d");
+    const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+    // 24 hue buckets (15 deg each)
+    const buckets = Array.from({ length: 24 }, () => ({ weight: 0, hSum: 0, sSum: 0, lSum: 0, count: 0 }));
+    let totalR = 0, totalG = 0, totalB = 0, totalPx = 0;
+
+    for (let i = 0; i < data.length; i += 4) {
+      const r = data[i], g = data[i + 1], b = data[i + 2];
+      totalR += r; totalG += g; totalB += b; totalPx++;
+      const [h, s, l] = rgbToHsl(r, g, b);
+      if (l < 8 || l > 94 || s < 12) continue;
+      const idx = Math.floor(h / 15) % 24;
+      const vibrancy = (s / 100) * (1 - Math.abs(l - 55) / 55);
+      buckets[idx].weight += vibrancy;
+      buckets[idx].hSum += h * vibrancy;
+      buckets[idx].sSum += s * vibrancy;
+      buckets[idx].lSum += l * vibrancy;
+      buckets[idx].count++;
+    }
+
+    const sorted = buckets
+      .filter((b) => b.weight > 0)
+      .sort((a, b) => b.weight - a.weight);
+
+    let accentHex = "#00f0ff";
+    let secondaryHex = "#fcee0a";
+    let primaryHue = 190;
+
+    if (sorted.length > 0) {
+      const top = sorted[0];
+      primaryHue = top.hSum / top.weight;
+      const topSat = Math.max(68, Math.min(96, (top.sSum / top.weight) * 1.15));
+      accentHex = hslToHex(primaryHue, topSat, 62);
+
+      // Pick a distinct secondary hue (>= 38 deg away) for crisp contrast
+      const sec = sorted.find((b) => {
+        const bh = b.hSum / b.weight;
+        const diff = Math.abs(bh - primaryHue);
+        return Math.min(diff, 360 - diff) >= 38;
+      });
+      if (sec) {
+        const sh = sec.hSum / sec.weight;
+        const ss = Math.max(62, Math.min(95, (sec.sSum / sec.weight) * 1.1));
+        secondaryHex = hslToHex(sh, ss, 66);
+      } else {
+        secondaryHex = hslToHex(primaryHue + 42, 85, 68);
+      }
+    }
+
+    const [avgH, avgS] = rgbToHsl(totalR / Math.max(1, totalPx), totalG / Math.max(1, totalPx), totalB / Math.max(1, totalPx));
+    const bgHex = hslToHex(avgH, Math.min(35, avgS), 5);
+    return { accentHex, secondaryHex, bgHex };
+  }
+
+  async function sampleMediaToCanvas(url) {
+    const canvas = document.createElement("canvas");
+    canvas.width = 64;
+    canvas.height = 64;
+    const ctx = canvas.getContext("2d");
+
+    if (/\.(mp4|webm)(\?.*)?$/i.test(url)) {
+      const vid = document.createElement("video");
+      vid.crossOrigin = "anonymous";
+      vid.muted = true;
+      vid.playsInline = true;
+      vid.src = url;
+      await new Promise((resolve, reject) => {
+        vid.onloadedmetadata = () => {
+          vid.currentTime = Math.min(3, Math.max(0.5, (vid.duration || 4) * 0.15));
+        };
+        vid.onseeked = resolve;
+        vid.onerror = reject;
+      });
+      ctx.drawImage(vid, 0, 0, 64, 64);
+      return canvas;
+    }
+
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    await new Promise((resolve, reject) => {
+      img.onload = resolve;
+      img.onerror = reject;
+      img.src = url;
+    });
+    ctx.drawImage(img, 0, 0, 64, 64);
+    return canvas;
+  }
+
+  if (els.btnAutoColors) {
+    els.btnAutoColors.addEventListener("click", async () => {
+      const url = currentConfig.bg_image;
+      if (!url) {
+        showToast("Escolha ou envie uma imagem/vídeo de fundo primeiro!");
+        return;
+      }
+      els.btnAutoColors.disabled = true;
+      const origTxt = els.btnAutoColors.textContent;
+      els.btnAutoColors.textContent = "⏳ Analisando cores...";
+      try {
+        const canvas = await sampleMediaToCanvas(url);
+        const { accentHex, secondaryHex, bgHex } = extractPaletteFromCanvas(canvas);
+        els.cfgAccent.value = accentHex;
+        els.cfgSecondary.value = secondaryHex;
+        els.cfgBg.value = bgHex;
+        if (!els.newThemeName.value.trim()) {
+          const base = url.split("/").pop().replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ");
+          els.newThemeName.value = base.slice(0, 26);
+        }
+        pushConfigDebounced(true);
+        showToast(`Cores geradas: ${accentHex} / ${secondaryHex}!`);
+      } catch (_e) {
+        showToast("Não foi possível ler as cores dessa mídia.");
+      } finally {
+        els.btnAutoColors.disabled = false;
+        els.btnAutoColors.textContent = origTxt;
+      }
+    });
+  }
 
   // Save custom theme
   els.btnSaveTheme.addEventListener("click", async () => {
