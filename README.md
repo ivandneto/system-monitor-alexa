@@ -4,67 +4,111 @@
 
 # ⚡ System Monitor Alexa
 
-**Transforme qualquer Amazon Echo Show (5, 8, 10, 11, 15, 21), tablet ou celular em um monitor de hardware em tempo real via rede local (LAN) — sem nuvem e com delay mínimo.**
+**Transforme qualquer Amazon Echo Show (5, 8, 10, 11, 15, 21), tablet ou celular em um painel de telemetria gamer, controle de mídia e Mini Stream Deck em tempo real via rede local (LAN) — sem nuvem, sem assinatura e com latência mínima.**
 
-![Python](https://img.shields.io/badge/Python-3.11+-3776AB?style=for-the-badge&logo=python&logoColor=white)
-![FastAPI](https://img.shields.io/badge/FastAPI-WebSocket-009688?style=for-the-badge&logo=fastapi&logoColor=white)
-![Platform](https://img.shields.io/badge/Windows%20(Completo)%20%7C%20Linux%20%7C%20macOS-00f0ff?style=for-the-badge)
-![License](https://img.shields.io/badge/Licen%C3%A7a-MIT-fcee0a?style=for-the-badge)
+[![Versão](https://img.shields.io/badge/Vers%C3%A3o-v2.0.0-fcee0a?style=for-the-badge)](https://github.com/ivandneto/system-monitor-alexa/releases)
+[![Python](https://img.shields.io/badge/Python-3.11+-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-WebSocket-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+[![Platform](https://img.shields.io/badge/Windows%20(Completo)%20%7C%20Linux%20%7C%20macOS-00f0ff?style=for-the-badge)](#-compatibilidade-por-sistema)
+[![License](https://img.shields.io/badge/Licen%C3%A7a-MIT-22c55e?style=for-the-badge)](LICENSE)
+
+[📥 Baixar Executável (Releases)](https://github.com/ivandneto/system-monitor-alexa/releases) • [📸 Ver Prints](#-prints-reais-em-ação) • [📺 Configurar na Echo Show](#-como-abrir-na-sua-echo-show) • [☕ Me paga um café](#-apoie-o-projeto)
 
 </div>
 
 ---
 
-## ✨ Recursos Principais
+## 📸 Prints Reais em Ação
 
-- **🚀 100% Local (LAN) via WebSocket:** conecta direto no IP do seu PC (`10–50 ms` de latência), sem depender de nuvem ou assinatura.
-- **🎮 Barra Gamer de FPS & Frametime *(exclusivo Windows)*:**
-  - Detecta o jogo aberto (**`▶ VALHEIM`**, **`▶ CYBERPUNK2077`**, **`▶ STONESHARD`**) via **RTSS (RivaTuner Statistics Server)** com fallback automático para **HWiNFO PresentMon**.
-  - Exibe **FPS atual**, **Frametime (`ms`)**, **MIN / AVG / MAX**, **1% LOW**, **0.1% LOW** e **gráfico de Frametime ao vivo** com escala `↑máx` / `↓mín`.
-  - Opção **Só mostrar FPS em jogo** (oculta automaticamente no desktop) + modo **Simular Jogo (Demo FPS)**.
-- **📊 Telemetria Completa de Hardware:**
-  - **CPU:** uso %, frequência (GHz), núcleos/threads e temperatura exata (via **HWiNFO Shared Memory**, **LibreHardwareMonitor** ou sensores nativos no **Linux**).
-  - **GPU:** uso %, temperatura (°C), VRAM, clock (MHz) e consumo em Watts (nativo para **NVIDIA** via `nvidia-smi` + fallback HWiNFO/LHM).
-  - **Memória RAM:** uso %, GB/MB utilizados e memória livre.
-  - **Armazenamento Multi-Disco:** detecta todos os seus SSDs/HDs (`C:`, `D:`, `E:`, ...) para escolher quais exibir + leitura/escrita em tempo real (`R/W MB/s`).
-  - **Rede & Sistema:** velocidade de Download/Upload (`MB/s` ou `Mbps`), Relógio e Uptime.
-- **🎨 17 Temas Prontos + Criador de Temas:**
-  - **Cyberpunk 2077:** V, Johnny // Samurai, Judy Alvarez, Panam Palmer
-  - **Edgerunners 1:** David Martinez, Lucy, Rebecca
-  - **Edgerunners 2:** Geral, Roman Carax, Weak Kingsley, D // Snake Nation, Talia Yang
-  - **Padrão:** ROG Crimson, Minimal OLED, Neon Synth, Terminal Matrix, Arctic Frost
-  - Crie temas próprios, personalize cores, transparência dos cards, desfoque, tamanho dos textos e envie **wallpapers ou GIFs animados** direto pelo Painel.
-- **🧩 Modo Estúdio (Arrastar & Redimensionar):**
-  - Arraste e redimensione cada bloco livremente no Preview ao vivo — os blocos se **reorganizam automaticamente** (barra horizontal ↔ coluna vertical) usando CSS Container Queries!
-  - Adicione **Avatares / Personagens (PNG/GIF)** e **qualquer um dos sensores do seu HWiNFO** (voltagem, RPM das fans, temperatura do NVMe, VRM, etc.).
-- **📱 Espelho 1:1 da sua Echo Show + 4 Rotações:**
-  - Detecta automaticamente o modelo e resolução real da Echo Show conectada (`Echo Show 5, 8/10, 11, 15/21`) e suporta rotação **`0°`**, **`90°`**, **`180°`** e **`270°`** (ideal pra Echo Show 15/21 montada na vertical!).
-- **⚡ Keep Awake para Amazon Silk:** mantém o navegador Silk da Echo Show aberto sem voltar pra tela inicial da Alexa.
-- **🖥️ App na Bandeja do Sistema (`System Tray`):** roda silenciosamente ao lado do relógio com status ao vivo, **Iniciar com o Windows**, **Reiniciar Servidor** e **Fechar**.
+### Painel de Controle Local + Espelho 1:1 da Echo Show 11
+> Arraste, redimensione e personalize qualquer bloco ao vivo no navegador do PC — todas as alterações sincronizam instantaneamente na Echo Show via WebSocket.
+
+<div align="center">
+  <img src="docs/screenshot-control.jpg" alt="Painel de Controle e Preview ao Vivo na Echo Show 11" width="92%" />
+</div>
+
+<br />
+
+| Medidores Circulares + Sparklines ao Vivo | Mídia Modular (Capa do Álbum + Controles Touch) |
+| :---: | :---: |
+| ![Medidores CPU GPU RAM](docs/screenshot-gauges.jpg) | ![Tocando Agora com Capa do Álbum](docs/screenshot-nowplaying.jpg) |
+
+<div align="center">
+  <sub>Coleção completa de <strong>40 Temas Prontos</strong>, incluindo <strong>Cyberpunk 2077</strong>, <strong>Edgerunners 1 &amp; 2</strong> e <strong>23 temas exclusivos de Escape from Tarkov</strong> (12 Bosses + 10 Mapas + Vídeo Animado).</sub>
+</div>
+
+---
+
+## 🚀 Novidades da v2.0.0 & Recursos Completos
+
+### 🎮 Telemetria Gamer & Hardware em Tempo Real
+- **100% Local (LAN) via WebSocket:** conecta direto no IP do seu PC (`10–50 ms` de latência), sem depender de servidores externos.
+- **Barra Gamer de FPS & Frametime *(Windows)*:**
+  - Detecta o jogo aberto (**`▶ ESCAPEFROMTARKOV`**, **`▶ VALHEIM`**, **`▶ CYBERPUNK2077`**) via **RTSS (RivaTuner Statistics Server)** com fallback automático para **HWiNFO PresentMon**.
+  - Exibe **FPS atual**, **Frametime (`ms`)**, **MIN / AVG / MAX**, **1% LOW**, **0.1% LOW** e **gráfico de Frametime ao vivo** com `↑máx` / `↓mín` ao lado do `ms`.
+  - Opção **Só mostrar FPS em jogo** + modo **Simular Jogo (Demo FPS)**.
+- **CPU, GPU, RAM, Multi-Disco & Rede:**
+  - **CPU:** uso % (com fonte auto-ajustável dentro do anel para 1, 2 ou 3 dígitos), frequência (`GHz`), núcleos/threads e temperatura exata via **HWiNFO**, **LibreHardwareMonitor** ou sensores nativos no **Linux**.
+  - **GPU:** uso %, temperatura (`°C`), VRAM, clock (`MHz`) e consumo em Watts (nativo **NVIDIA** via `nvidia-smi` + fallback HWiNFO/LHM).
+  - **RAM:** uso %, GB/MB utilizados e memória livre.
+  - **Armazenamento Multi-Disco:** escolha exatamente quais SSDs/HDs (`C:`, `D:`, `E:`, ...) exibir + taxa de leitura/escrita em tempo real (`R/W MB/s`).
+  - **Top Processos (`CPU` / `RAM`):** bloco ao vivo com os apps que mais consomem CPU ou RAM (alternável com 1 toque).
+  - **Energia & Fans (`Watts` + `RPM`):** mostra consumo de CPU, GPU, Total em Watts e rotação das ventoinhas lidas do HWiNFO.
+
+### 🎛️ Mini Stream Deck Touch & Mídia Modular *(Windows)*
+- **Mini Stream Deck na Echo Show:**
+  - Botões táteis prontos: **Mutar Microfone** *(com indicador vermelho `MIC OFF` ao vivo via Windows Core Audio)*, **Salvar Clipe (`Alt+F10`)**, **Print (`Win+PrtSc`)**, **Config. de Som**, **Gerenciador de Tarefas (`Ctrl+Shift+Esc`)** e **Bloquear PC**.
+  - Crie botões customizados com **qualquer atalho de teclado** ou **abrir App/URL**.
+  - **Seletor com 20 ícones SVG** no estilo do HUD + **upload de ícone próprio (PNG/SVG)** que assume automaticamente a cor principal do tema via `CSS mask-image`!
+- **3 Blocos Independentes de Áudio & Mídia:**
+  - **Tocando Agora:** capa do álbum em alta resolução, música, artista e **barra de progresso da faixa (`1:42 / 3:55`)** via Windows SMTC (YouTube Music, Spotify, navegador, etc.).
+  - **Reprodução (`⏮ ⏯ ⏭`):** controle direto no player real (sem conflito com o Keep Awake), empilha na vertical ou deita na horizontal automaticamente ao redimensionar.
+  - **Volume (`🔇 🔉 🔊` + Slider Touch + `%`):** exibe o volume real do Windows em tempo real e permite arrastar o dedo na barra para ajustar o volume.
+
+### 🧩 Modo Estúdio, Múltiplas Telas & Automação Inteligente
+- **Modo Estúdio Livre (Arrastar & Redimensionar):** posicione cada bloco como quiser; os widgets se adaptam sozinhos (horizontal ↔ vertical) usando **CSS Container Queries**.
+- **Múltiplas Telas com Swipe Touch:** crie quantas páginas quiser (ex.: *Gaming*, *Mídia & Stream Deck*, *Sensores*) e alterne deslizando o dedo na Echo Show!
+- **Perfis de Layout Salvos:** salve presets do Modo Estúdio (ex.: *Layout Tarkov*, *Layout Trabalho*) e troque em 1 clique.
+- **Auto-Profile por Jogo (RTSS):** troque automaticamente de tema (e layout) quando abrir um jogo específico e volte ao tema normal quando fechar!
+- **Alertas Térmicos (`OVERHEAT`):** defina limites de CPU/GPU (ex.: `85°C` / `82°C`) e a borda do monitor pulsa em vermelho com aviso visual.
+- **Modo Noturno Automático (Auto-Dim):** reduz o brilho automaticamente na janela de horário escolhida (ex.: `23:00` – `07:00`).
+
+### 🎨 40 Temas Prontos + Gerador Automático de Cores + Vídeo de Fundo
+- **Cyberpunk 2077 (4):** V, Johnny // Samurai, Judy Alvarez, Panam Palmer
+- **Edgerunners 1 (3):** David Martinez, Lucy, Rebecca
+- **Edgerunners 2 (5):** Geral, Roman Carax, Weak Kingsley, D // Snake Nation, Talia Yang
+- **Escape from Tarkov (23):**
+  - **Principal:** *Escape From Tarkov* (com **vídeo MP4 otimizado e fluido** na Echo Show!)
+  - **12 Bosses:** Reshala, Killa, Tagilla, Shturman, Sanitar, Glukhar, Kaban, Kollontay, The Goons, Zryachiy, Partisan e Cultist Priest
+  - **10 Mapas:** Customs, Factory, Woods, Shoreline, Interchange, Reserve, The Lab, Lighthouse, Streets of Tarkov e Ground Zero
+- **Padrão (5):** ROG Crimson, Minimal OLED, Neon Synth, Terminal Matrix, Arctic Frost
+- **✨ Gerador Automático de Cores:** envie qualquer **imagem, GIF ou vídeo MP4/WebM** e clique em **`✨ Gerar Cores Automáticas pela Imagem/Vídeo`** — ele extrai a paleta ideal e já aplica ao HUD!
+- **Otimização Automática de Vídeos:** novos `.mp4` enviados pelo painel são otimizados automaticamente com `ffmpeg` (`-an -movflags +faststart`) para rodar liso no Amazon Silk.
 
 ---
 
 ## 💻 Compatibilidade por Sistema
 
-> **Experiência mais completa no Windows** (inclui FPS/Frametime/Nome do Jogo via RTSS, +390 sensores do HWiNFO e autostart automático). No **Linux** e **macOS**, o dashboard, Modo Estúdio, temas e métricas base funcionam normalmente!
+> A experiência mais completa está no **Windows** (RTSS FPS/Frametime, +390 sensores HWiNFO, Stream Deck, Volume Real/Mic Mute e SMTC). No **Linux** e **macOS**, o dashboard, Modo Estúdio, 40 temas, múltiplas telas e métricas base funcionam normalmente!
 
 | Recurso | Windows | Linux | macOS |
 | :--- | :---: | :---: | :---: |
-| **HUD Echo Show + WebSocket + 17 Temas + Modo Estúdio** | ✅ Completo | ✅ Completo | ✅ Completo |
-| **CPU %, Clock, RAM, Multi-Disco, Rede, Uptime** | ✅ Completo | ✅ Completo | ✅ Completo |
+| **HUD Echo Show + WebSocket + 40 Temas + Modo Estúdio + Swipe** | ✅ Completo | ✅ Completo | ✅ Completo |
+| **CPU %, Clock, RAM, Multi-Disco, Rede, Top Processos, Uptime** | ✅ Completo | ✅ Completo | ✅ Completo |
 | **GPU NVIDIA (`nvidia-smi` — %, Temp, VRAM, Clock, Watts)** | ✅ Completo | ✅ Completo | ❌ |
 | **Temperatura da CPU** | ✅ HWiNFO / LHM | ✅ Nativo (`psutil`) | ⚠️ Indisponível |
-| **FPS / Frametime / Nome do Jogo (RTSS / HWiNFO)** | ✅ Completo | ❌ | ❌ |
-| **Sensores Livres do HWiNFO no Modo Estúdio** | ✅ Completo | ❌ | ❌ |
+| **FPS / Frametime / Nome do Jogo / Auto-Profile (RTSS / HWiNFO)** | ✅ Completo | ❌ | ❌ |
+| **Sensores Livres HWiNFO + Energia/Fans (Watts & RPM)** | ✅ Completo | ❌ | ❌ |
+| **Tocando Agora (Capa + Timeline) + Volume % + Stream Deck Touch** | ✅ Completo | ❌ | ❌ |
 | **Iniciar com o Sistema (pelo menu da bandeja)** | ✅ Automático | ⚠️ Manual | ⚠️ Manual |
 
 ---
 
 ## 📦 Instalação Rápida
 
-### Opção 1 — Executável pronto (Sem precisar de Python!)
-1. Baixe a última versão para **Windows (`.exe`)**, **Linux** ou **macOS** na aba **[Releases](../../releases)**.
-2. Execute **`SystemMonitorAlexa.exe`** — o ícone aparecerá na bandeja do sistema (ao lado do relógio) e o **Painel de Controle** abrirá automaticamente no navegador.
+### Opção 1 — Executável pronto (Sem precisar instalar Python!)
+1. Baixe a última versão (**`v2.0.0`**) para **Windows (`.exe`)**, **Linux** ou **macOS** na aba **[Releases](https://github.com/ivandneto/system-monitor-alexa/releases)**.
+2. Execute **`SystemMonitorAlexa.exe`** — o ícone aparecerá na bandeja do sistema (perto do relógio) e o **Painel de Controle** abrirá automaticamente no navegador.
 3. *(Opcional)* Clique com o botão direito no ícone da bandeja e marque **`✓ Iniciar com o Windows`**.
 
 ### Opção 2 — Rodando pelo código-fonte (Python 3.11+)
@@ -72,8 +116,8 @@
 git clone https://github.com/ivandneto/system-monitor-alexa.git
 cd system-monitor-alexa
 ```
-* **No Windows:** basta dar duplo clique em **`start.bat`** (cria o `.venv`, instala tudo e abre na bandeja automaticamente).
-* **No Linux / macOS:**
+- **No Windows:** basta dar duplo clique em **`start.bat`** (cria a `.venv`, instala as dependências e inicia na bandeja do sistema).
+- **No Linux / macOS:**
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
@@ -84,11 +128,13 @@ python tray_app.py
 ---
 
 ## 📺 Como abrir na sua Echo Show
+
 1. Com o app rodando no PC, abra o **Painel de Controle** em `http://127.0.0.1:8080/control`.
 2. Copie o endereço local exibido no topo (ex.: `http://192.168.1.50:8080/`).
 3. Na **Echo Show**, diga **"Alexa, abrir Silk"** e acesse esse endereço.
 4. Salve nos **favoritos do Silk** (ou crie uma Rotina da Alexa para abrir por voz).
 5. Toque uma vez na tela da Echo Show (ou em **`⚡ TOQUE AWAKE`**) para ativar o **Keep Awake** e toque em **`⛶ FULL`** para tela cheia.
+6. O painel detecta automaticamente o modelo e resolução real da sua Echo Show (**Echo Show 5, 8/10, 11, 15/21**) e oferece 4 rotações (`0°`, `90°`, `180°`, `270°`).
 
 > **Firewall do Windows:** se a Echo Show não conseguir acessar o IP do PC, libere a porta `8080` na rede privada executando no PowerShell como Administrador:
 > ```powershell
@@ -98,22 +144,40 @@ python tray_app.py
 ---
 
 ## 🔧 Sensores Recomendados no Windows
+
 Para extrair 100% da telemetria no Windows:
-* **Temperaturas de CPU + sensores extras:** instale o **[HWiNFO](https://www.hwinfo.com/)**, abra como Administrador e ative **Settings → General → Shared Memory Support** *(ou use o Remote Web Server do **LibreHardwareMonitor**)*.
-* **FPS, Frametime & Nome do Jogo:** instale o **[RTSS (RivaTuner Statistics Server)](https://www.guru3d.com/download/rtss-rivatuner-statistics-server-download/)**, deixe **`Show On-Screen Display = OFF`** e **`Start with Windows = ON`**.
+- **Temperatura da CPU, Fans (RPM), Watts + 390 sensores extras:** instale o **[HWiNFO](https://www.hwinfo.com/)**, abra como Administrador e ative **Settings → General → Shared Memory Support** *(ou use o Remote Web Server do **LibreHardwareMonitor**)*.
+- **FPS, Frametime, Nome do Jogo & Auto-Profile:** instale o **[RTSS (RivaTuner Statistics Server)](https://www.guru3d.com/download/rtss-rivatuner-statistics-server-download/)**, deixe **`Show On-Screen Display = OFF`** e **`Start with Windows = ON`**.
 
 ---
 
 ## 🛠️ Compilar o Executável Localmente
-No Windows, basta rodar:
+
+No Windows, basta executar:
 ```bat
 build_exe.bat
 ```
 O executável único será gerado em `dist\SystemMonitorAlexa.exe`.
-Para gerar builds multiplataforma (**Windows + Linux + macOS**) automaticamente no GitHub Actions, basta criar e enviar uma tag de versão:
+Para gerar builds multiplataforma (**Windows + Linux + macOS**) automaticamente no GitHub Actions, basta criar e enviar uma tag:
 ```bash
-git tag v1.0.0
-git push origin v1.0.0
+git tag v2.0.0
+git push origin v2.0.0
+```
+
+---
+
+## ☕ Apoie o Projeto
+
+O **System Monitor Alexa** é 100% gratuito e open-source. Se ele deixou o seu setup ainda mais bonito, considere **pagar um café** via Pix de qualquer valor!
+
+<div align="center">
+  <img src="frontend/assets/pix-qr.svg" alt="QR Code Pix — Me paga um café" width="180" />
+  <br />
+  <sub><strong>Pix Copia e Cola (Ivan de Souza Neto):</strong></sub>
+</div>
+
+```text
+00020126580014br.gov.bcb.pix01364de25bdc-2ac4-44f3-a4a6-91bcf8785bab5204000053039865802BR5918Ivan de Souza Neto6006BRASIL62070503***6304F948
 ```
 
 ---
@@ -123,4 +187,4 @@ git push origin v1.0.0
 Este projeto é **100% gratuito, open-source e sem fins lucrativos**, criado por fãs para a comunidade de hardware e jogos.
 
 - O código-fonte é distribuído sob a licença **[MIT](LICENSE)**.
-- Personagens, nomes e artes temáticas de *Cyberpunk 2077* e *Cyberpunk: Edgerunners* pertencem à **CD PROJEKT RED**, **Studio Trigger** e **Netflix**, utilizados exclusivamente como homenagem não-comercial em conformidade com as diretrizes de conteúdo de fãs (*Fan Content Guidelines*).
+- Personagens, nomes e temas inspirados em *Cyberpunk 2077* e *Cyberpunk: Edgerunners* pertencem à **CD PROJEKT RED**, **Studio Trigger** e **Netflix**, e temas inspirados em *Escape from Tarkov* pertencem à **Battlestate Games**, utilizados exclusivamente como homenagem não-comercial de acordo com diretrizes de conteúdo de fãs (*Fan Content Guidelines*).
