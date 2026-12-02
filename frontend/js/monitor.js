@@ -92,6 +92,7 @@
     cardRam: document.getElementById("card-ram"),
     diskBox: document.getElementById("disk-box"),
     netBox: document.querySelector(".net-box"),
+    mediaBox: document.getElementById("media-box"),
   };
 
   const IS_PREVIEW = new URLSearchParams(location.search).get("preview") === "1";
@@ -108,6 +109,7 @@
     ram: () => el.cardRam,
     disk: () => el.diskBox,
     net: () => el.netBox,
+    media: () => el.mediaBox,
   };
 
   function restoreClassicLayout() {
@@ -132,6 +134,9 @@
     }
     if (el.netBox.parentElement !== el.hudFooter) {
       el.hudFooter.appendChild(el.netBox);
+    }
+    if (el.mediaBox && el.mediaBox.parentElement !== document.body) {
+      document.body.appendChild(el.mediaBox);
     }
     el.studioCanvas.innerHTML = "";
     customSensorValEls.clear();
@@ -737,6 +742,21 @@
         ws.close();
       } catch (_e) {}
     };
+  }
+
+  // Bind touch media & volume controls (Windows PC audio)
+  if (el.mediaBox) {
+    el.mediaBox.querySelectorAll("[data-media]").forEach((btn) => {
+      btn.addEventListener("pointerdown", (e) => {
+        if (!IS_PREVIEW) e.stopPropagation();
+      });
+      btn.addEventListener("click", (e) => {
+        if (IS_PREVIEW) return;
+        e.stopPropagation();
+        const act = btn.dataset.media;
+        fetch(`/api/media/${encodeURIComponent(act)}`, { method: "POST" }).catch(() => {});
+      });
+    });
   }
 
   if (IS_PREVIEW) {

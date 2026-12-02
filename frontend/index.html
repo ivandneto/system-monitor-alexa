@@ -10,8 +10,8 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Rajdhani:wght@600;700&family=Share+Tech+Mono&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="/css/base.css?v=12" />
-  <link rel="stylesheet" href="/css/themes.css?v=12" />
+  <link rel="stylesheet" href="/css/base.css?v=13" />
+  <link rel="stylesheet" href="/css/themes.css?v=13" />
 </head>
 
 <body data-theme="cyberpunk">
@@ -282,6 +282,20 @@
     </div>
   </main>
 
+  <!-- Hidden reusable Media/Volume Control Widget (docked in Studio Mode) -->
+  <section class="dock-card media-box" id="media-box" style="display: none;">
+    <span class="dock-label media-title">ÁUDIO // MÍDIA</span>
+    <div class="media-btn-group">
+      <button type="button" class="media-btn" data-media="prev" title="Anterior">⏮</button>
+      <button type="button" class="media-btn media-play" data-media="play_pause" title="Play / Pause">⏯</button>
+      <button type="button" class="media-btn" data-media="next" title="Próxima">⏭</button>
+      <span class="media-sep"></span>
+      <button type="button" class="media-btn" data-media="mute" title="Mudo">🔇</button>
+      <button type="button" class="media-btn" data-media="vol_down" title="Volume -">🔉 -</button>
+      <button type="button" class="media-btn" data-media="vol_up" title="Volume +">🔊 +</button>
+    </div>
+  </section>
+
   <!-- Floating Echo Show Touch Controls (always visible in Classic & Studio modes; hidden in preview) -->
   <div class="touch-actions floating-controls">
     <button id="btn-keepawake" class="mini-btn" title="Manter tela ativa no Silk">
@@ -290,8 +304,8 @@
     <button id="btn-fullscreen" class="mini-btn" title="Tela cheia">⛶ FULL</button>
   </div>
 
-  <script src="/js/keepawake.js?v=12"></script>
-  <script src="/js/monitor.js?v=12"></script>
+  <script src="/js/keepawake.js?v=13"></script>
+  <script src="/js/monitor.js?v=13"></script>
 </body>
 
 </html>

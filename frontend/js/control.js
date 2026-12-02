@@ -500,6 +500,7 @@
         frametime: { w: 28, h: 10 },
         disk: { w: 55, h: 15 },
         net: { w: 35, h: 14 },
+        media: { w: 50, h: 12 },
         clock: { w: 94, h: 11 },
       };
       const sz = defaults[type] || { w: 30, h: 30 };

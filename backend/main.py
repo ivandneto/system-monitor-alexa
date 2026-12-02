@@ -162,6 +162,36 @@ async def api_hwinfo_sensors() -> JSONResponse:
     return JSONResponse(catalog)
 
 
+@app.post("/api/media/{action}")
+async def api_media_control(action: str) -> JSONResponse:
+    """Triggers native Windows media/volume virtual keys (zero extra deps)."""
+    import ctypes
+    import platform
+
+    vk_map = {
+        "vol_up": 0xAF,      # VK_VOLUME_UP
+        "vol_down": 0xAE,    # VK_VOLUME_DOWN
+        "mute": 0xAD,        # VK_VOLUME_MUTE
+        "play_pause": 0xB3,  # VK_MEDIA_PLAY_PAUSE
+        "next": 0xB0,        # VK_MEDIA_NEXT_TRACK
+        "prev": 0xB1,        # VK_MEDIA_PREV_TRACK
+    }
+    vk = vk_map.get(action)
+    if vk is None:
+        return JSONResponse({"error": "Ação inválida"}, status_code=400)
+
+    if platform.system() == "Windows":
+        user32 = ctypes.windll.user32
+        # Volume keys step 2 notches for snappy touch control
+        repeats = 2 if action in ("vol_up", "vol_down") else 1
+        for _ in range(repeats):
+            user32.keybd_event(vk, 0, 0, 0)
+            user32.keybd_event(vk, 0, 2, 0)  # KEYEVENTF_KEYUP
+        return JSONResponse({"ok": True, "action": action})
+
+    return JSONResponse({"ok": False, "error": "Disponível apenas no Windows"}, status_code=501)
+
+
 @app.get("/api/config")
 async def api_get_config() -> JSONResponse:
     return JSONResponse(current_config)
