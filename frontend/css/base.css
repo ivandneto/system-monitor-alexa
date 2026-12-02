@@ -826,6 +826,7 @@ body.hide-disk #disk-box {
 
 /* Compact Echo Show 5 (960x480) */
 @media (max-height: 520px) and (min-aspect-ratio: 16/10) {
+
   .brand-sub,
   .clock-date,
   .uptime-pill {
@@ -882,6 +883,16 @@ body.studio-mode .studio-canvas .media-box {
   justify-content: space-between;
   gap: 12px;
   padding: clamp(6px, 1.2vmin, 14px) clamp(10px, 1.8vmin, 20px);
+}
+
+.media-thumb {
+  height: clamp(38px, 6.2vmin, 64px);
+  width: clamp(38px, 6.2vmin, 64px);
+  border-radius: 8px;
+  object-fit: cover;
+  border: 1px solid color-mix(in srgb, var(--accent) 65%, transparent);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 28%, transparent);
+  flex-shrink: 0;
 }
 
 .media-info {
@@ -979,10 +990,12 @@ body.studio-mode .studio-canvas .media-box {
     justify-content: center;
     gap: 6px;
   }
+
   .media-btn-group {
     width: 100%;
     justify-content: space-between;
   }
+
   .media-sep {
     display: none;
   }
@@ -1001,7 +1014,7 @@ body.studio-mode .studio-canvas .net-box {
   container-name: block;
 }
 
-.studio-block > * {
+.studio-block>* {
   width: 100%;
   height: 100%;
 }

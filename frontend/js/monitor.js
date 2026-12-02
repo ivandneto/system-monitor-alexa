@@ -93,6 +93,7 @@
     diskBox: document.getElementById("disk-box"),
     netBox: document.querySelector(".net-box"),
     mediaBox: document.getElementById("media-box"),
+    mediaThumb: document.getElementById("media-thumb"),
     mediaStatus: document.getElementById("media-status"),
     mediaTrack: document.getElementById("media-track"),
     mediaArtist: document.getElementById("media-artist"),
@@ -202,7 +203,7 @@
           vid.playsInline = true;
           vid.setAttribute("playsinline", "");
           inner.appendChild(vid);
-          vid.play().catch(() => {});
+          vid.play().catch(() => { });
         } else {
           const img = document.createElement("img");
           img.src = mediaUrl;
@@ -433,7 +434,7 @@
         el.bgVideo.style.display = "block";
         el.bgVideo.style.opacity = bgOp;
         el.bgVideo.style.filter = bgBlur;
-        el.bgVideo.play().catch(() => {});
+        el.bgVideo.play().catch(() => { });
       }
     } else if (bgUrl) {
       if (el.bgVideo) {
@@ -616,7 +617,7 @@
       });
     }
 
-    // Now Playing (Windows SMTC)
+    // Now Playing (Windows SMTC + Album Art Thumbnail)
     if (m.media && el.mediaTrack) {
       if (m.media.active) {
         if (el.mediaStatus) {
@@ -624,10 +625,26 @@
         }
         el.mediaTrack.textContent = m.media.title || "";
         if (el.mediaArtist) el.mediaArtist.textContent = m.media.artist || "";
+        if (el.mediaThumb) {
+          if (m.media.has_thumb && m.media.thumb_key) {
+            if (m.media.thumb_key !== lastThumbKey) {
+              lastThumbKey = m.media.thumb_key;
+              el.mediaThumb.src = `/api/media/thumbnail?k=${encodeURIComponent(lastThumbKey)}`;
+            }
+            el.mediaThumb.style.display = "block";
+          } else {
+            lastThumbKey = "";
+            el.mediaThumb.style.display = "none";
+          }
+        }
       } else {
         if (el.mediaStatus) el.mediaStatus.textContent = "♫ ÁUDIO // MÍDIA";
         el.mediaTrack.textContent = "Nada reproduzindo";
         if (el.mediaArtist) el.mediaArtist.textContent = "";
+        if (el.mediaThumb) {
+          lastThumbKey = "";
+          el.mediaThumb.style.display = "none";
+        }
       }
     }
 
@@ -689,9 +706,9 @@
   el.btnFullscreen.addEventListener("click", () => {
     const docEl = document.documentElement;
     if (!document.fullscreenElement) {
-      if (docEl.requestFullscreen) docEl.requestFullscreen().catch(() => {});
+      if (docEl.requestFullscreen) docEl.requestFullscreen().catch(() => { });
     } else if (document.exitFullscreen) {
-      document.exitFullscreen().catch(() => {});
+      document.exitFullscreen().catch(() => { });
     }
   });
 
@@ -721,7 +738,7 @@
           ua: navigator.userAgent || "",
         })
       );
-    } catch (_e) {}
+    } catch (_e) { }
   }
 
   window.addEventListener("resize", () => {
@@ -746,7 +763,7 @@
         const msg = JSON.parse(evt.data);
         if (msg.type === "config") applyConfig(msg.data);
         else if (msg.type === "metrics") renderMetrics(msg.data);
-      } catch (_err) {}
+      } catch (_err) { }
     };
 
     ws.onclose = () => {
@@ -758,9 +775,11 @@
     ws.onerror = () => {
       try {
         ws.close();
-      } catch (_e) {}
+      } catch (_e) { }
     };
   }
+
+  let lastThumbKey = "";
 
   // Bind touch media & volume controls (Windows PC audio)
   if (el.mediaBox) {
@@ -772,7 +791,7 @@
         if (IS_PREVIEW) return;
         e.stopPropagation();
         const act = btn.dataset.media;
-        fetch(`/api/media/${encodeURIComponent(act)}`, { method: "POST" }).catch(() => {});
+        fetch(`/api/media/${encodeURIComponent(act)}`, { method: "POST" }).catch(() => { });
       });
     });
   }

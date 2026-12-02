@@ -60,6 +60,8 @@ current_config: dict[str, Any] = load_config()
 collector = HardwareCollector(lhm_url=current_config.get("lhm_url", ""))
 latest_metrics: dict[str, Any] = {}
 last_client_viewport: dict[str, Any] | None = None
+latest_media_thumb: bytes | None = None
+latest_media_thumb_key: str = ""
 
 
 def _requested_custom_sensor_ids() -> list[str]:
@@ -72,12 +74,14 @@ def _requested_custom_sensor_ids() -> list[str]:
 
 
 async def _read_now_playing() -> dict[str, Any]:
-    """Reads currently playing media title & artist from Windows SMTC (Spotify, YouTube, VLC, etc.)."""
-    empty = {"active": False, "title": "", "artist": "", "playing": False}
+    """Reads currently playing media title, artist & album thumbnail from Windows SMTC."""
+    global latest_media_thumb, latest_media_thumb_key
+    empty = {"active": False, "title": "", "artist": "", "playing": False, "has_thumb": False, "thumb_key": ""}
     try:
         from winrt.windows.media.control import (
             GlobalSystemMediaTransportControlsSessionManager as MediaManager,
         )
+        from winrt.windows.storage.streams import Buffer, InputStreamOptions
     except Exception:
         return empty
 
@@ -85,7 +89,7 @@ async def _read_now_playing() -> dict[str, Any]:
         mgr = await MediaManager.request_async()
         sessions = list(mgr.get_sessions())
         # Prefer an actively playing session (status == 4), skipping our own Keep-Awake HUD tab
-        best: tuple[int, dict[str, Any]] | None = None
+        best: tuple[int, dict[str, Any], Any] | None = None
         for sess in sessions:
             try:
                 info = await sess.try_get_media_properties_async()
@@ -101,12 +105,39 @@ async def _read_now_playing() -> dict[str, Any]:
                     "title": title,
                     "artist": artist,
                     "playing": is_playing,
+                    "has_thumb": False,
+                    "thumb_key": "",
                 }
                 if best is None or prio < best[0]:
-                    best = (prio, cand)
+                    best = (prio, cand, info.thumbnail)
             except Exception:
                 continue
-        return best[1] if best else empty
+
+        if not best:
+            return empty
+
+        _prio, cand, thumb_ref = best
+        track_key = f"{cand['title']}|{cand['artist']}"
+        if thumb_ref is not None:
+            if track_key != latest_media_thumb_key or latest_media_thumb is None:
+                try:
+                    stream = await thumb_ref.open_read_async()
+                    size = int(stream.size)
+                    if 0 < size <= 5 * 1024 * 1024:
+                        buf = Buffer(size)
+                        await stream.read_async(buf, size, InputStreamOptions.READ_AHEAD)
+                        latest_media_thumb = bytes(buf)
+                        latest_media_thumb_key = track_key
+                except Exception:
+                    latest_media_thumb = None
+                    latest_media_thumb_key = ""
+            if latest_media_thumb:
+                cand["has_thumb"] = True
+                cand["thumb_key"] = str(abs(hash(latest_media_thumb_key)))
+        else:
+            latest_media_thumb = None
+            latest_media_thumb_key = ""
+        return cand
     except Exception:
         return empty
 
@@ -206,6 +237,17 @@ async def api_metrics() -> JSONResponse:
 async def api_hwinfo_sensors() -> JSONResponse:
     catalog = await asyncio.to_thread(collector.get_hwinfo_catalog)
     return JSONResponse(catalog)
+
+
+@app.get("/api/media/thumbnail")
+async def api_media_thumbnail():
+    from fastapi.responses import Response
+
+    if not latest_media_thumb:
+        return Response(status_code=404)
+    # Detect PNG vs JPEG magic bytes
+    media_type = "image/png" if latest_media_thumb[:4] == b"\x89PNG" else "image/jpeg"
+    return Response(content=latest_media_thumb, media_type=media_type)
 
 
 @app.post("/api/media/{action}")
