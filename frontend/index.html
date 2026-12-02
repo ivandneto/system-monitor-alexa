@@ -10,8 +10,8 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Rajdhani:wght@600;700&family=Share+Tech+Mono&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="/css/base.css?v=13" />
-  <link rel="stylesheet" href="/css/themes.css?v=13" />
+  <link rel="stylesheet" href="/css/base.css?v=14" />
+  <link rel="stylesheet" href="/css/themes.css?v=14" />
 </head>
 
 <body data-theme="cyberpunk">
@@ -284,7 +284,11 @@
 
   <!-- Hidden reusable Media/Volume Control Widget (docked in Studio Mode) -->
   <section class="dock-card media-box" id="media-box" style="display: none;">
-    <span class="dock-label media-title">ÁUDIO // MÍDIA</span>
+    <div class="media-info">
+      <span class="dock-label media-title" id="media-status">♫ ÁUDIO // MÍDIA</span>
+      <span class="media-track" id="media-track">Nada reproduzindo</span>
+      <span class="media-artist" id="media-artist"></span>
+    </div>
     <div class="media-btn-group">
       <button type="button" class="media-btn" data-media="prev" title="Anterior">⏮</button>
       <button type="button" class="media-btn media-play" data-media="play_pause" title="Play / Pause">⏯</button>
@@ -304,8 +308,8 @@
     <button id="btn-fullscreen" class="mini-btn" title="Tela cheia">⛶ FULL</button>
   </div>
 
-  <script src="/js/keepawake.js?v=13"></script>
-  <script src="/js/monitor.js?v=13"></script>
+  <script src="/js/keepawake.js?v=14"></script>
+  <script src="/js/monitor.js?v=14"></script>
 </body>
 
 </html>

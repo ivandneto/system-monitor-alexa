@@ -71,8 +71,50 @@ def _requested_custom_sensor_ids() -> list[str]:
     return ids
 
 
+async def _read_now_playing() -> dict[str, Any]:
+    """Reads currently playing media title & artist from Windows SMTC (Spotify, YouTube, VLC, etc.)."""
+    empty = {"active": False, "title": "", "artist": "", "playing": False}
+    try:
+        from winrt.windows.media.control import (
+            GlobalSystemMediaTransportControlsSessionManager as MediaManager,
+        )
+    except Exception:
+        return empty
+
+    try:
+        mgr = await MediaManager.request_async()
+        sessions = list(mgr.get_sessions())
+        # Prefer an actively playing session (status == 4), skipping our own Keep-Awake HUD tab
+        best: tuple[int, dict[str, Any]] | None = None
+        for sess in sessions:
+            try:
+                info = await sess.try_get_media_properties_async()
+                title = (info.title or "").strip()
+                artist = (info.artist or "").strip()
+                if not title or title == "System Monitor HUD":
+                    continue
+                pb = sess.get_playback_info()
+                is_playing = int(pb.playback_status) == 4  # Playing
+                prio = 0 if is_playing else 1
+                cand = {
+                    "active": True,
+                    "title": title,
+                    "artist": artist,
+                    "playing": is_playing,
+                }
+                if best is None or prio < best[0]:
+                    best = (prio, cand)
+            except Exception:
+                continue
+        return best[1] if best else empty
+    except Exception:
+        return empty
+
+
 async def metrics_loop() -> None:
     global latest_metrics
+    tick = 0
+    cached_media: dict[str, Any] = {"active": False, "title": "", "artist": "", "playing": False}
     while True:
         try:
             data = await asyncio.to_thread(
@@ -80,6 +122,10 @@ async def metrics_loop() -> None:
                 _requested_custom_sensor_ids(),
                 bool(current_config.get("demo_fps", False)),
             )
+            if tick % 2 == 0:
+                cached_media = await _read_now_playing()
+            tick += 1
+            data["media"] = cached_media
             latest_metrics = data
             await manager.broadcast({"type": "metrics", "data": data})
         except asyncio.CancelledError:

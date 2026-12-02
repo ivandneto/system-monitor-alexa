@@ -93,6 +93,9 @@
     diskBox: document.getElementById("disk-box"),
     netBox: document.querySelector(".net-box"),
     mediaBox: document.getElementById("media-box"),
+    mediaStatus: document.getElementById("media-status"),
+    mediaTrack: document.getElementById("media-track"),
+    mediaArtist: document.getElementById("media-artist"),
   };
 
   const IS_PREVIEW = new URLSearchParams(location.search).get("preview") === "1";
@@ -611,6 +614,21 @@
           if (reading.unit && info.unitEl) info.unitEl.textContent = reading.unit;
         }
       });
+    }
+
+    // Now Playing (Windows SMTC)
+    if (m.media && el.mediaTrack) {
+      if (m.media.active) {
+        if (el.mediaStatus) {
+          el.mediaStatus.textContent = m.media.playing ? "♫ TOCANDO AGORA" : "❚❚ PAUSADO";
+        }
+        el.mediaTrack.textContent = m.media.title || "";
+        if (el.mediaArtist) el.mediaArtist.textContent = m.media.artist || "";
+      } else {
+        if (el.mediaStatus) el.mediaStatus.textContent = "♫ ÁUDIO // MÍDIA";
+        el.mediaTrack.textContent = "Nada reproduzindo";
+        if (el.mediaArtist) el.mediaArtist.textContent = "";
+      }
     }
 
     // Network

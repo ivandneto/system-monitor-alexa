@@ -884,8 +884,37 @@ body.studio-mode .studio-canvas .media-box {
   padding: clamp(6px, 1.2vmin, 14px) clamp(10px, 1.8vmin, 20px);
 }
 
+.media-info {
+  flex: 1 1 180px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+}
+
 .media-title {
   flex-shrink: 0;
+  font-size: calc(clamp(0.55rem, 1.1vmin, 0.78rem) * var(--font-scale));
+}
+
+.media-track {
+  font-family: var(--font-ui);
+  font-size: calc(clamp(0.8rem, 1.8vmin, 1.28rem) * var(--font-scale));
+  font-weight: 700;
+  color: var(--accent);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.media-artist {
+  font-family: var(--font-mono);
+  font-size: calc(clamp(0.6rem, 1.2vmin, 0.86rem) * var(--font-scale));
+  color: var(--text-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .media-btn-group {

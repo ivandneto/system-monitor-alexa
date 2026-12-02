@@ -3,3 +3,5 @@ uvicorn[standard]>=0.30.0
 psutil>=6.0.0
 pystray>=0.19.5
 Pillow>=10.0.0
+winrt-Windows.Media.Control; sys_platform == "win32"
+winrt-Windows.Foundation; sys_platform == "win32"
