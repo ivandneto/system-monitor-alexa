@@ -1,0 +1,23 @@
+# Python / virtualenv
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+
+# PyInstaller build artifacts
+build/
+dist/
+*.spec
+
+# Local runtime state & logs
+config.json
+custom_themes.json
+tray_app.log
+/backgrounds/
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini

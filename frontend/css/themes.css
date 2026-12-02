@@ -1,0 +1,188 @@
+/* =========================================================
+   THEME 1: CYBERPUNK 2077
+   ========================================================= */
+body[data-theme="cyberpunk"] .frame-shell {
+  border: 2px solid var(--secondary);
+  box-shadow:
+    inset 0 0 28px rgba(252, 238, 10, 0.1),
+    0 0 26px rgba(0, 0, 0, 0.85);
+  clip-path: polygon(
+    20px 0, 100% 0, 100% calc(100% - 20px),
+    calc(100% - 20px) 100%, 0 100%, 0 20px
+  );
+}
+
+body[data-theme="cyberpunk"] .side-stripe {
+  display: block;
+  position: absolute;
+  width: 8px;
+  height: 28%;
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--accent),
+    var(--accent) 4px,
+    transparent 4px,
+    transparent 9px
+  );
+  opacity: 0.9;
+  pointer-events: none;
+}
+
+body[data-theme="cyberpunk"] .left-stripe {
+  left: 4px;
+  bottom: 14%;
+}
+
+body[data-theme="cyberpunk"] .right-stripe {
+  right: 4px;
+  top: 14%;
+}
+
+body[data-theme="cyberpunk"] .brand-title {
+  font-style: italic;
+  transform: skewX(-8deg);
+  text-shadow:
+    2px 2px 0 color-mix(in srgb, var(--accent) 85%, transparent),
+    0 0 18px color-mix(in srgb, var(--secondary) 50%, transparent);
+}
+
+body[data-theme="cyberpunk"] .metric-card {
+  background: rgba(6, 9, 14, var(--card-alpha));
+  border: 2px solid var(--secondary);
+  clip-path: polygon(
+    0 0, calc(100% - 16px) 0, 100% 16px,
+    100% 100%, 16px 100%, 0 calc(100% - 16px)
+  );
+  box-shadow: inset 0 0 24px rgba(0, 240, 255, 0.08);
+}
+
+body[data-theme="cyberpunk"] .gauge-pct,
+body[data-theme="cyberpunk"] .temp-value,
+body[data-theme="cyberpunk"] .net-val {
+  text-shadow: 0 0 14px color-mix(in srgb, var(--accent) 60%, transparent);
+}
+
+body[data-theme="cyberpunk"] .bar-track {
+  border: 1px solid var(--secondary);
+  background: repeating-linear-gradient(
+    90deg,
+    rgba(0, 240, 255, 0.08) 0px,
+    rgba(0, 240, 255, 0.08) 8px,
+    transparent 8px,
+    transparent 12px
+  );
+}
+
+body[data-theme="cyberpunk"] .bar-fill {
+  background: repeating-linear-gradient(
+    90deg,
+    var(--accent) 0px,
+    var(--accent) 10px,
+    rgba(0, 0, 0, 0.35) 10px,
+    rgba(0, 0, 0, 0.35) 13px
+  );
+  box-shadow: 0 0 14px var(--accent);
+}
+
+body[data-theme="cyberpunk"] .dock-card {
+  border-top: 2px solid var(--secondary);
+  border-bottom: 2px solid var(--secondary);
+  background: rgba(6, 9, 14, calc(var(--card-alpha) + 0.1));
+}
+
+body[data-theme="cyberpunk"] .mini-btn {
+  border-color: var(--secondary);
+  clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+}
+
+/* =========================================================
+   THEME 2: MINIMAL OLED
+   ========================================================= */
+body[data-theme="minimal"] .frame-shell {
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 22px;
+}
+
+body[data-theme="minimal"] .metric-card {
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(12, 16, 24, var(--card-alpha));
+}
+
+body[data-theme="minimal"] .gauge-arc {
+  stroke-linecap: round;
+}
+
+body[data-theme="minimal"] .bar-track,
+body[data-theme="minimal"] .bar-fill {
+  border-radius: 999px;
+}
+
+body[data-theme="minimal"] .spark-wrap {
+  border-radius: 12px;
+}
+
+body[data-theme="minimal"] .dock-card {
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+body[data-theme="minimal"] .mini-btn {
+  border-radius: 10px;
+}
+
+/* =========================================================
+   THEME 3: NEON SYNTH
+   ========================================================= */
+body[data-theme="neon"] .frame-shell {
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  border-radius: 18px;
+  box-shadow: 0 0 36px color-mix(in srgb, var(--accent) 20%, transparent);
+}
+
+body[data-theme="neon"] .metric-card {
+  border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent);
+  background: linear-gradient(
+    160deg,
+    rgba(20, 12, 42, var(--card-alpha)),
+    rgba(8, 12, 26, calc(var(--card-alpha) + 0.08))
+  );
+  box-shadow: inset 0 0 24px color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+body[data-theme="neon"] .gauge-arc {
+  stroke-linecap: round;
+}
+
+body[data-theme="neon"] .bar-track,
+body[data-theme="neon"] .bar-fill {
+  border-radius: 6px;
+}
+
+body[data-theme="neon"] .bar-fill {
+  background: linear-gradient(90deg, var(--secondary), var(--accent));
+  box-shadow: 0 0 14px var(--accent);
+}
+
+body[data-theme="neon"] .dock-card {
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--secondary) 45%, transparent);
+}
+
+/* =========================================================
+   THEME 4: TERMINAL HUD
+   ========================================================= */
+body[data-theme="matrix"] {
+  font-family: var(--font-mono);
+}
+
+body[data-theme="matrix"] .frame-shell {
+  border: 1px dashed var(--accent);
+}
+
+body[data-theme="matrix"] .metric-card,
+body[data-theme="matrix"] .dock-card {
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  background: rgba(2, 12, 6, var(--card-alpha));
+}

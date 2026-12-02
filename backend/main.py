@@ -1,0 +1,346 @@
+from __future__ import annotations
+
+import asyncio
+import json
+import os
+from contextlib import asynccontextmanager
+from pathlib import Path
+from typing import Any
+
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+
+from backend.config import (
+    DATA_DIR,
+    RESOURCE_DIR,
+    get_all_themes,
+    load_config,
+    load_custom_themes,
+    save_config,
+    save_custom_themes,
+)
+from backend.sensors import HardwareCollector, get_local_ip
+
+BASE_DIR = RESOURCE_DIR
+FRONTEND_DIR = RESOURCE_DIR / "frontend"
+BG_DIR = (DATA_DIR / "backgrounds") if getattr(os.sys, "frozen", False) else (FRONTEND_DIR / "assets" / "backgrounds")
+BG_DIR.mkdir(parents=True, exist_ok=True)
+BUILTIN_BG_DIR = FRONTEND_DIR / "assets" / "backgrounds"
+PORT = int(os.environ.get("MONITOR_PORT", "8080"))
+
+
+class ConnectionManager:
+    def __init__(self) -> None:
+        self.active: set[WebSocket] = set()
+
+    async def connect(self, ws: WebSocket) -> None:
+        await ws.accept()
+        self.active.add(ws)
+
+    def disconnect(self, ws: WebSocket) -> None:
+        self.active.discard(ws)
+
+    async def broadcast(self, payload: dict[str, Any]) -> None:
+        if not self.active:
+            return
+        text = json.dumps(payload, ensure_ascii=False)
+        dead: list[WebSocket] = []
+        for ws in list(self.active):
+            try:
+                await ws.send_text(text)
+            except Exception:
+                dead.append(ws)
+        for ws in dead:
+            self.active.discard(ws)
+
+
+manager = ConnectionManager()
+current_config: dict[str, Any] = load_config()
+collector = HardwareCollector(lhm_url=current_config.get("lhm_url", ""))
+latest_metrics: dict[str, Any] = {}
+last_client_viewport: dict[str, Any] | None = None
+
+
+def _requested_custom_sensor_ids() -> list[str]:
+    blocks = current_config.get("studio_blocks") or []
+    ids: list[str] = []
+    for blk in blocks:
+        if isinstance(blk, dict) and blk.get("type") == "hwinfo" and blk.get("sensor_id"):
+            ids.append(str(blk["sensor_id"]))
+    return ids
+
+
+async def metrics_loop() -> None:
+    global latest_metrics
+    while True:
+        try:
+            data = await asyncio.to_thread(
+                collector.collect,
+                _requested_custom_sensor_ids(),
+                bool(current_config.get("demo_fps", False)),
+            )
+            latest_metrics = data
+            await manager.broadcast({"type": "metrics", "data": data})
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            pass
+        delay_s = max(0.25, min(5.0, float(current_config.get("refresh_ms", 1000)) / 1000.0))
+        await asyncio.sleep(delay_s)
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    task = asyncio.create_task(metrics_loop())
+    try:
+        yield
+    finally:
+        task.cancel()
+        try:
+            await task
+        except asyncio.CancelledError:
+            pass
+
+
+app = FastAPI(title="System Monitor Alexa", lifespan=lifespan)
+
+
+@app.middleware("http")
+async def disable_code_cache(request, call_next):
+    response = await call_next(request)
+    path = request.url.path
+    if path in ("/", "/control") or path.startswith(("/css/", "/js/", "/api/")):
+        response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+    return response
+
+
+app.mount("/css", StaticFiles(directory=FRONTEND_DIR / "css"), name="css")
+app.mount("/js", StaticFiles(directory=FRONTEND_DIR / "js"), name="js")
+app.mount("/user-backgrounds", StaticFiles(directory=BG_DIR), name="user-backgrounds")
+app.mount("/assets", StaticFiles(directory=FRONTEND_DIR / "assets"), name="assets")
+
+
+@app.get("/")
+async def index_page() -> FileResponse:
+    return FileResponse(FRONTEND_DIR / "index.html")
+
+
+@app.get("/control")
+async def control_page() -> FileResponse:
+    return FileResponse(FRONTEND_DIR / "control.html")
+
+
+@app.get("/api/info")
+async def api_info() -> JSONResponse:
+    ip = get_local_ip()
+    return JSONResponse(
+        {
+            "local_ip": ip,
+            "port": PORT,
+            "monitor_url": f"http://{ip}:{PORT}/",
+            "control_url": f"http://127.0.0.1:{PORT}/control",
+            "connected_clients": len(manager.active),
+            "sources": latest_metrics.get("sources", {}),
+            "disks": latest_metrics.get("disks", []),
+            "client_viewport": last_client_viewport,
+        }
+    )
+
+
+@app.get("/api/metrics")
+async def api_metrics() -> JSONResponse:
+    if not latest_metrics:
+        data = await asyncio.to_thread(collector.collect, _requested_custom_sensor_ids())
+        return JSONResponse(data)
+    return JSONResponse(latest_metrics)
+
+
+@app.get("/api/hwinfo/sensors")
+async def api_hwinfo_sensors() -> JSONResponse:
+    catalog = await asyncio.to_thread(collector.get_hwinfo_catalog)
+    return JSONResponse(catalog)
+
+
+@app.get("/api/config")
+async def api_get_config() -> JSONResponse:
+    return JSONResponse(current_config)
+
+
+@app.post("/api/config")
+async def api_update_config(payload: dict[str, Any]) -> JSONResponse:
+    global current_config
+    current_config = save_config(payload)
+    collector.set_lhm_url(current_config.get("lhm_url", ""))
+    await manager.broadcast({"type": "config", "data": current_config})
+    return JSONResponse(current_config)
+
+
+@app.get("/api/themes")
+async def api_list_themes() -> JSONResponse:
+    return JSONResponse(get_all_themes())
+
+
+@app.post("/api/themes")
+async def api_save_theme(payload: dict[str, Any]) -> JSONResponse:
+    import re
+    import time
+
+    name = str(payload.get("name", "")).strip()
+    if not name:
+        return JSONResponse({"error": "Nome do tema é obrigatório."}, status_code=400)
+
+    slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-") or "custom"
+    theme_id = str(payload.get("id") or f"custom-{slug}-{int(time.time())}")
+    new_theme = {
+        "id": theme_id,
+        "name": name,
+        "category": str(payload.get("category") or "Meus Temas").strip() or "Meus Temas",
+        "builtin": False,
+        "theme": payload.get("theme", "cyberpunk"),
+        "brand_title": str(payload.get("brand_title", name.upper())).strip(),
+        "accent_color": payload.get("accent_color", "#00f0ff"),
+        "secondary_color": payload.get("secondary_color", "#fcee0a"),
+        "bg_color": payload.get("bg_color", "#050608"),
+        "bg_image": str(payload.get("bg_image", "")),
+        "bg_opacity": int(payload.get("bg_opacity", 65)),
+    }
+
+    custom = load_custom_themes()
+    custom = [t for t in custom if t.get("id") != theme_id]
+    custom.append(new_theme)
+    save_custom_themes(custom)
+    return JSONResponse(new_theme)
+
+
+@app.delete("/api/themes/{theme_id}")
+async def api_delete_theme(theme_id: str) -> JSONResponse:
+    custom = load_custom_themes()
+    filtered = [t for t in custom if t.get("id") != theme_id]
+    save_custom_themes(filtered)
+    return JSONResponse({"deleted": theme_id})
+
+
+@app.get("/api/backgrounds")
+async def api_list_backgrounds() -> JSONResponse:
+    exts = {".png", ".jpg", ".jpeg", ".webp", ".gif"}
+    items = []
+    seen: set[str] = set()
+    # Built-in backgrounds
+    if BUILTIN_BG_DIR.exists():
+        for path in sorted(BUILTIN_BG_DIR.iterdir()):
+            if path.is_file() and path.suffix.lower() in exts:
+                seen.add(path.name)
+                items.append(
+                    {
+                        "name": path.stem.replace("-", " ").replace("_", " ").title(),
+                        "filename": path.name,
+                        "url": f"/assets/backgrounds/{path.name}",
+                    }
+                )
+    # User-uploaded backgrounds (when running as frozen .exe)
+    if BG_DIR != BUILTIN_BG_DIR and BG_DIR.exists():
+        for path in sorted(BG_DIR.iterdir()):
+            if path.is_file() and path.suffix.lower() in exts and path.name not in seen:
+                items.append(
+                    {
+                        "name": path.stem.replace("-", " ").replace("_", " ").title(),
+                        "filename": path.name,
+                        "url": f"/user-backgrounds/{path.name}",
+                    }
+                )
+    return JSONResponse(items)
+
+
+@app.post("/api/backgrounds/upload")
+async def api_upload_background(payload: dict[str, Any]) -> JSONResponse:
+    import base64
+    import re
+    import time
+
+    filename = str(payload.get("filename", "wallpaper.png"))
+    data_url = str(payload.get("data", ""))
+    if not data_url:
+        return JSONResponse({"error": "Imagem vazia."}, status_code=400)
+
+    if "," in data_url:
+        _header, b64_data = data_url.split(",", 1)
+    else:
+        b64_data = data_url
+
+    try:
+        raw = base64.b64decode(b64_data)
+    except Exception:
+        return JSONResponse({"error": "Base64 inválido."}, status_code=400)
+
+    if len(raw) > 12 * 1024 * 1024:
+        return JSONResponse({"error": "Arquivo maior que 12 MB."}, status_code=400)
+
+    ext = Path(filename).suffix.lower()
+    if ext not in {".png", ".jpg", ".jpeg", ".webp", ".gif"}:
+        ext = ".png"
+
+    stem = re.sub(r"[^a-z0-9]+", "-", Path(filename).stem.lower()).strip("-") or "custom"
+    out_name = f"{stem}-{int(time.time())}{ext}"
+    (BG_DIR / out_name).write_bytes(raw)
+    url_prefix = "/user-backgrounds" if BG_DIR != BUILTIN_BG_DIR else "/assets/backgrounds"
+    return JSONResponse({"filename": out_name, "url": f"{url_prefix}/{out_name}"})
+
+
+def _detect_echo_model(phys_w: int, phys_h: int, ua: str) -> str:
+    w, h = max(phys_w, phys_h), min(phys_w, phys_h)
+    ua_l = (ua or "").lower()
+    is_silk = "silk" in ua_l or "aft" in ua_l or "echo" in ua_l
+    if is_silk:
+        if 900 <= w <= 1024 and 440 <= h <= 540:
+            return "Echo Show 5"
+        if 1240 <= w <= 1340 and 760 <= h <= 840:
+            return "Echo Show 8 / 10"
+        if 1880 <= w <= 1980 and 1150 <= h <= 1250:
+            return "Echo Show 11"
+        if 1880 <= w <= 1980 and 1040 <= h <= 1120:
+            return "Echo Show 15 / 21"
+        return "Echo Show"
+    if "ipad" in ua_l:
+        return "iPad"
+    if "android" in ua_l:
+        return "Android / Tablet"
+    return "Tela Conectada"
+
+
+@app.websocket("/ws/metrics")
+async def ws_metrics(ws: WebSocket) -> None:
+    global last_client_viewport
+    await manager.connect(ws)
+    try:
+        # Send current config & latest metrics immediately on connect
+        await ws.send_text(json.dumps({"type": "config", "data": current_config}, ensure_ascii=False))
+        if latest_metrics:
+            await ws.send_text(json.dumps({"type": "metrics", "data": latest_metrics}, ensure_ascii=False))
+        while True:
+            raw = await ws.receive_text()
+            try:
+                msg = json.loads(raw)
+                if msg.get("type") == "viewport" and not msg.get("is_preview"):
+                    w = int(msg.get("width", 0))
+                    h = int(msg.get("height", 0))
+                    dpr = float(msg.get("dpr", 1.0))
+                    sw = int(msg.get("screen_w", w))
+                    sh = int(msg.get("screen_h", h))
+                    ua = str(msg.get("ua", ""))
+                    if w >= 300 and h >= 200:
+                        phys_w = int(round(sw * dpr))
+                        phys_h = int(round(sh * dpr))
+                        model = _detect_echo_model(phys_w, phys_h, ua)
+                        last_client_viewport = {
+                            "width": w,
+                            "height": h,
+                            "dpr": dpr,
+                            "model": model,
+                        }
+            except Exception:
+                pass
+    except WebSocketDisconnect:
+        manager.disconnect(ws)
+    except Exception:
+        manager.disconnect(ws)

@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>System Monitor Alexa — Painel de Controle</title>
+  <link rel="stylesheet" href="/css/control.css?v=6" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="topbar-brand">
+        <div class="logo-dot"></div>
+        <div>
+          <h1>System Monitor Alexa</h1>
+          <p>Painel de Controle Local &amp; Criador de Temas</p>
+        </div>
+      </div>
+
+      <div class="connect-banner">
+        <div class="url-group">
+          <span class="url-label">Abrir no Silk da Echo Show:</span>
+          <code id="echo-url">http://carregando...</code>
+        </div>
+        <button id="btn-copy-url" class="btn btn-primary">Copiar URL</button>
+        <a href="/" target="_blank" class="btn btn-ghost">Abrir Tela</a>
+      </div>
+    </header>
+
+    <!-- Main Split Layout -->
+    <div class="workspace">
+      <!-- Left Sidebar: Controls -->
+      <aside class="controls-col">
+        <!-- Status Badges -->
+        <section class="panel-card">
+          <h2>Status dos Sensores</h2>
+          <div class="badge-row">
+            <span class="sensor-badge" id="badge-clients">Telas: 0</span>
+            <span class="sensor-badge" id="badge-nvidia">NVIDIA: --</span>
+            <span class="sensor-badge" id="badge-hwinfo">HWiNFO: --</span>
+            <span class="sensor-badge" id="badge-rtss">RTSS: --</span>
+            <span class="sensor-badge" id="badge-lhm">LHM: --</span>
+          </div>
+          <p class="hint" id="sensor-hint">
+            Dica: para temperatura de CPU no Windows, ative <strong>Shared Memory Support</strong> no HWiNFO (ou Remote Web Server no LibreHardwareMonitor).
+          </p>
+        </section>
+
+        <!-- Theme Picker (Grouped by Category) -->
+        <section class="panel-card">
+          <div class="section-head">
+            <h2>Temas</h2>
+            <span class="chip" id="theme-count">10 temas</span>
+          </div>
+          <div class="cat-tabs" id="theme-cat-tabs"></div>
+          <div class="theme-groups" id="theme-grid"></div>
+        </section>
+
+        <!-- Theme Creator -->
+        <section class="panel-card">
+          <h2>Criador / Editor de Tema</h2>
+          <div class="form-grid">
+            <label class="field">
+              <span>Estilo Base</span>
+              <select id="cfg-theme">
+                <option value="cyberpunk">Cyberpunk (Angular + Neon)</option>
+                <option value="minimal">Minimal OLED (Clean)</option>
+                <option value="neon">Neon Synth (Glow)</option>
+                <option value="matrix">Terminal HUD (Tático)</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span>Título no Topo</span>
+              <input type="text" id="cfg-brand-title" placeholder="CYBERPUNK // HUD" />
+            </label>
+
+            <div class="color-row">
+              <label class="color-field">
+                <span>Cor Principal</span>
+                <input type="color" id="cfg-accent" value="#00f0ff" />
+              </label>
+              <label class="color-field">
+                <span>Cor Secundária</span>
+                <input type="color" id="cfg-secondary" value="#fcee0a" />
+              </label>
+              <label class="color-field">
+                <span>Fundo</span>
+                <input type="color" id="cfg-bg" value="#050608" />
+              </label>
+            </div>
+
+            <div class="two-col">
+              <label class="field">
+                <span>Categoria do Tema</span>
+                <input type="text" id="new-theme-category" list="category-suggestions" placeholder="Ex: Cyberpunk, Padrão, Anime..." value="Meus Temas" />
+                <datalist id="category-suggestions">
+                  <option value="Cyberpunk"></option>
+                  <option value="Edgerunners 1"></option>
+                  <option value="Edgerunners 2"></option>
+                  <option value="Padrão"></option>
+                  <option value="Meus Temas"></option>
+                </datalist>
+              </label>
+              <label class="field">
+                <span>Nome do Tema</span>
+                <input type="text" id="new-theme-name" placeholder="Ex: Meu Setup" />
+              </label>
+            </div>
+            <button id="btn-save-theme" class="btn btn-accent">Salvar Novo Tema</button>
+          </div>
+        </section>
+
+        <!-- Wallpaper / Background Gallery -->
+        <section class="panel-card">
+          <div class="section-head">
+            <h2>Imagem / Arte de Fundo</h2>
+            <label class="btn btn-primary btn-sm upload-label">
+              + Enviar Imagem/GIF
+              <input type="file" id="bg-upload-input" accept="image/*" hidden />
+            </label>
+          </div>
+          <div class="bg-grid" id="bg-grid"></div>
+          <div class="two-col" style="margin-top: 10px;">
+            <label class="field">
+              <span>Opacidade do Fundo (<strong id="bg-opacity-val">75%</strong>)</span>
+              <input type="range" id="cfg-bg-opacity" min="0" max="100" value="75" />
+            </label>
+            <label class="field">
+              <span>Desfoque (<strong id="bg-blur-val">0px</strong>)</span>
+              <input type="range" id="cfg-bg-blur" min="0" max="12" value="0" />
+            </label>
+          </div>
+          <label class="field" style="margin-top: 8px;">
+            <span>Opacidade dos Cards (<strong id="card-opacity-val">35%</strong>)</span>
+            <input type="range" id="cfg-card-opacity" min="0" max="95" value="35" />
+          </label>
+        </section>
+
+        <!-- Hardware Labels & Display Settings -->
+        <section class="panel-card">
+          <h2>Personalização &amp; Tela</h2>
+          <div class="form-grid">
+            <label class="field">
+              <span>Nome da CPU</span>
+              <input type="text" id="cfg-cpu-label" placeholder="Ryzen 7 - 5700X" />
+            </label>
+            <label class="field">
+              <span>Nome da GPU</span>
+              <input type="text" id="cfg-gpu-label" placeholder="RTX 4070 SUPER" />
+            </label>
+
+            <div class="two-col">
+              <label class="field">
+                <span>Rotação da Tela</span>
+                <select id="cfg-rotation">
+                  <option value="0">0° (Horizontal)</option>
+                  <option value="90">90° (Vertical / Quadro)</option>
+                  <option value="180">180° (Invertida)</option>
+                  <option value="270">270° (Vertical Invertida)</option>
+                </select>
+              </label>
+
+              <label class="field">
+                <span>Atualização</span>
+                <select id="cfg-refresh">
+                  <option value="500">0.5s (Rápido)</option>
+                  <option value="1000">1.0s (Padrão)</option>
+                  <option value="2000">2.0s (Econômico)</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="two-col">
+              <label class="field">
+                <span>Unidade de Rede</span>
+                <select id="cfg-net-unit">
+                  <option value="MB/s">MB/s</option>
+                  <option value="Mbps">Mbps</option>
+                </select>
+              </label>
+
+              <label class="field">
+                <span>Brilho (<strong id="brightness-val">100%</strong>)</span>
+                <input type="range" id="cfg-brightness" min="15" max="100" value="100" />
+              </label>
+            </div>
+
+            <label class="field">
+              <span>Tamanho dos Textos (<strong id="font-scale-val">100%</strong>)</span>
+              <input type="range" id="cfg-font-scale" min="70" max="160" value="100" />
+            </label>
+
+            <div class="check-row">
+              <label class="check-item">
+                <input type="checkbox" id="cfg-show-gauges" checked />
+                <span>Medidores Circulares</span>
+              </label>
+              <label class="check-item">
+                <input type="checkbox" id="cfg-show-charts" checked />
+                <span>Gráficos ao Vivo</span>
+              </label>
+              <label class="check-item">
+                <input type="checkbox" id="cfg-show-disk" checked />
+                <span>Card SSD/Disco</span>
+              </label>
+              <label class="check-item">
+                <input type="checkbox" id="cfg-show-fps" checked />
+                <span>Barra FPS / Frametime</span>
+              </label>
+              <label class="check-item">
+                <input type="checkbox" id="cfg-fps-auto-hide" />
+                <span>Só mostrar FPS em jogo</span>
+              </label>
+              <label class="check-item">
+                <input type="checkbox" id="cfg-demo-fps" />
+                <span>Simular Jogo (Demo FPS)</span>
+              </label>
+              <label class="check-item">
+                <input type="checkbox" id="cfg-show-clock" checked />
+                <span>Relógio</span>
+              </label>
+              <label class="check-item">
+                <input type="checkbox" id="cfg-show-seconds" />
+                <span>Segundos</span>
+              </label>
+              <label class="check-item">
+                <input type="checkbox" id="cfg-keep-awake" checked />
+                <span>Keep Awake</span>
+              </label>
+            </div>
+
+            <div class="field" style="margin-top: 6px;">
+              <span>Discos / SSDs para Exibir</span>
+              <div class="check-row" id="disk-selector"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Studio Mode: Freeform Drag & Resize + Avatar + HWiNFO Sensors -->
+        <section class="panel-card studio-panel">
+          <div class="section-head">
+            <h2>Modo Estúdio (Arrastar &amp; Redimensionar)</h2>
+            <label class="check-item">
+              <input type="checkbox" id="cfg-studio-mode" />
+              <span>Ativar</span>
+            </label>
+          </div>
+          <p class="hint" style="margin-bottom: 10px;">
+            Ative para arrastar e redimensionar qualquer bloco direto no <strong>Preview ao Vivo</strong> à direita (e sincronizar na hora com a Echo Show).
+          </p>
+
+          <div id="studio-tools" class="studio-tools">
+            <div class="field">
+              <span>Adicionar Bloco Padrão</span>
+              <div class="studio-btn-row" id="studio-add-std">
+                <button type="button" class="btn btn-sm" data-add="cpu">+ CPU</button>
+                <button type="button" class="btn btn-sm" data-add="gpu">+ GPU</button>
+                <button type="button" class="btn btn-sm" data-add="ram">+ RAM</button>
+                <button type="button" class="btn btn-sm" data-add="fps">+ FPS</button>
+                <button type="button" class="btn btn-sm" data-add="frametime">+ Frametime</button>
+                <button type="button" class="btn btn-sm" data-add="disk">+ Discos</button>
+                <button type="button" class="btn btn-sm" data-add="net">+ Rede</button>
+                <button type="button" class="btn btn-sm" data-add="clock">+ Topo/Relógio</button>
+              </div>
+            </div>
+
+            <div class="field" style="margin-top: 10px;">
+              <span>Adicionar Avatar / Personagem (PNG/GIF)</span>
+              <div class="studio-btn-row">
+                <label class="btn btn-primary btn-sm upload-label">
+                  + Enviar Avatar
+                  <input type="file" id="studio-avatar-input" accept="image/*" hidden />
+                </label>
+                <label class="check-item">
+                  <input type="checkbox" id="studio-avatar-framed" />
+                  <span>Com moldura</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="field" style="margin-top: 10px;">
+              <span>Adicionar Sensor Livre do HWiNFO</span>
+              <input type="text" id="hwinfo-search" placeholder="Filtrar sensor (ex: Volt, Fan, Power, NVMe, Temp)..." />
+              <select id="hwinfo-sensor-select" style="margin-top: 6px;">
+                <option value="">Carregando sensores do HWiNFO...</option>
+              </select>
+              <div class="studio-btn-row" style="margin-top: 6px;">
+                <button type="button" id="btn-add-hwinfo" class="btn btn-accent btn-sm">+ Adicionar Sensor</button>
+                <button type="button" id="btn-refresh-hwinfo" class="btn btn-sm">Atualizar Lista</button>
+                <button type="button" id="btn-reset-studio" class="btn btn-ghost btn-sm">Resetar Layout</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </aside>
+
+      <!-- Right Column: Live Echo Show Preview -->
+      <main class="preview-col">
+        <div class="preview-toolbar">
+          <div>
+            <h2>Preview ao Vivo</h2>
+            <p>Alterações sincronizam na hora com a Echo Show</p>
+          </div>
+          <div class="device-switcher" id="device-switcher">
+            <span class="dev-btn active" id="btn-echo-real">Echo Show (aguardando conexão — 960×600)</span>
+          </div>
+        </div>
+
+        <div class="preview-stage" id="preview-stage">
+          <div class="echo-bezel" id="echo-bezel">
+            <iframe id="preview-frame" src="/?preview=1" title="Preview Echo Show"></iframe>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+  <script src="/js/control.js?v=9"></script>
+</body>
+</html>

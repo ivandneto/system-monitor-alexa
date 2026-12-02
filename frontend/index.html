@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>System Monitor — Echo Show</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Rajdhani:wght@600;700&family=Share+Tech+Mono&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="/css/base.css?v=7" />
+  <link rel="stylesheet" href="/css/themes.css?v=7" />
+</head>
+
+<body data-theme="cyberpunk">
+  <div id="bg-layer" aria-hidden="true"></div>
+  <div id="bg-vignette" aria-hidden="true"></div>
+  <div id="brightness-mask" aria-hidden="true"></div>
+
+  <main id="stage" class="stage">
+    <div class="frame-shell">
+      <div class="side-stripe left-stripe" aria-hidden="true"></div>
+      <div class="side-stripe right-stripe" aria-hidden="true"></div>
+
+      <!-- Header -->
+      <header class="hud-header">
+        <div class="brand-area">
+          <div class="brand-title-row">
+            <span class="brand-title" id="brand-title">CYBERPUNK 2077</span>
+            <span class="brand-badge">HUD // v2</span>
+          </div>
+          <span class="brand-sub" id="brand-sub">NIGHT CITY TELEMETRY // LIVE STREAM</span>
+        </div>
+
+        <div class="header-right">
+          <div class="uptime-pill" id="uptime-pill">UP <span id="sys-uptime">0h 00m</span></div>
+          <div class="clock-block" id="clock-block">
+            <span class="clock-time" id="clock-time">--:--</span>
+            <span class="clock-date" id="clock-date">--/--/----</span>
+          </div>
+          <div class="status-pill" id="ws-status" title="Status da conexão">
+            <span class="status-dot"></span>
+            <span class="status-text">LIVE</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- FPS & Frametime Row (2 independent blocks in Studio Mode) -->
+      <div class="fps-row" id="fps-row">
+        <section class="fps-strip dock-card" id="fps-strip">
+          <div class="fps-hero-wrap">
+            <span class="fps-game-tag" id="fps-game" style="display: none;"></span>
+            <div class="fps-item fps-hero">
+              <span class="fps-val" id="fps-cur">--</span>
+              <span class="fps-unit">FPS</span>
+            </div>
+          </div>
+          <div class="fps-sep"></div>
+          <div class="fps-item">
+            <span class="fps-val fps-ms-num" id="fps-ms-left">--</span>
+            <span class="fps-unit">ms</span>
+          </div>
+          <div class="fps-sep"></div>
+          <div class="fps-item">
+            <span class="fps-val" id="fps-min">--</span>
+            <span class="fps-unit">MIN</span>
+          </div>
+          <div class="fps-item">
+            <span class="fps-val" id="fps-avg">--</span>
+            <span class="fps-unit">AVG</span>
+          </div>
+          <div class="fps-item">
+            <span class="fps-val" id="fps-max">--</span>
+            <span class="fps-unit">MAX</span>
+          </div>
+          <div class="fps-sep"></div>
+          <div class="fps-item">
+            <span class="fps-val" id="fps-1low">--</span>
+            <span class="fps-unit">1%LOW</span>
+          </div>
+          <div class="fps-item">
+            <span class="fps-val" id="fps-01low">--</span>
+            <span class="fps-unit">0.1%LOW</span>
+          </div>
+        </section>
+
+        <section class="frametime-card dock-card" id="frametime-card" title="Frametime (ms)">
+          <div class="ft-minmax">
+            <span>↑<strong id="ft-max">--</strong></span>
+            <span>↓<strong id="ft-min">--</strong></span>
+          </div>
+          <div class="fps-chart-wrap">
+            <canvas id="chart-frametime" class="spark-canvas"></canvas>
+          </div>
+          <div class="frametime-readout">
+            <div class="fps-item">
+              <span class="fps-val fps-ms-num" id="fps-ms">--</span>
+              <span class="fps-unit">ms</span>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Main 3 Dense Cards: CPU, GPU, RAM -->
+      <section class="metrics-grid">
+        <!-- CPU Card -->
+        <article class="metric-card" id="card-cpu">
+          <div class="card-head">
+            <div class="hw-title-wrap">
+              <span class="hw-tag">CPU</span>
+              <span class="hw-name" id="cpu-label">Ryzen 7 - 5700X</span>
+            </div>
+            <span class="chip-stat" id="cpu-cores">-- C / -- T</span>
+          </div>
+
+          <div class="card-body">
+            <div class="gauge-wrap" data-widget="gauge">
+              <svg class="gauge-svg" viewBox="0 0 120 120">
+                <circle class="gauge-bg" cx="60" cy="60" r="48" />
+                <circle class="gauge-arc" id="cpu-arc" cx="60" cy="60" r="48" />
+              </svg>
+              <div class="gauge-center">
+                <span class="gauge-pct" id="cpu-usage">0</span>
+                <span class="gauge-unit">%</span>
+              </div>
+            </div>
+
+            <div class="stat-col">
+              <div class="stat-hero">
+                <span class="stat-label">TEMP</span>
+                <span class="temp-value" id="cpu-temp">--°C</span>
+              </div>
+              <div class="stat-mini-grid">
+                <div class="stat-mini">
+                  <span class="stat-label">CLOCK</span>
+                  <span class="sub-value" id="cpu-freq">-- GHz</span>
+                </div>
+                <div class="stat-mini">
+                  <span class="stat-label">LOAD</span>
+                  <span class="sub-value" id="cpu-load-txt">0%</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="spark-wrap" data-widget="chart">
+            <canvas id="chart-cpu" class="spark-canvas"></canvas>
+          </div>
+
+          <div class="bar-track">
+            <div class="bar-fill" id="cpu-bar" style="width: 0%"></div>
+          </div>
+        </article>
+
+        <!-- GPU Card -->
+        <article class="metric-card" id="card-gpu">
+          <div class="card-head">
+            <div class="hw-title-wrap">
+              <span class="hw-tag">GPU</span>
+              <span class="hw-name" id="gpu-label">RTX 4070 SUPER</span>
+            </div>
+            <span class="chip-stat" id="gpu-power">-- W</span>
+          </div>
+
+          <div class="card-body">
+            <div class="gauge-wrap" data-widget="gauge">
+              <svg class="gauge-svg" viewBox="0 0 120 120">
+                <circle class="gauge-bg" cx="60" cy="60" r="48" />
+                <circle class="gauge-arc" id="gpu-arc" cx="60" cy="60" r="48" />
+              </svg>
+              <div class="gauge-center">
+                <span class="gauge-pct" id="gpu-usage">0</span>
+                <span class="gauge-unit">%</span>
+              </div>
+            </div>
+
+            <div class="stat-col">
+              <div class="stat-hero">
+                <span class="stat-label">TEMP</span>
+                <span class="temp-value" id="gpu-temp">--°C</span>
+              </div>
+              <div class="stat-mini-grid">
+                <div class="stat-mini">
+                  <span class="stat-label">VRAM</span>
+                  <span class="sub-value" id="gpu-vram">-- M</span>
+                </div>
+                <div class="stat-mini">
+                  <span class="stat-label">CLOCK</span>
+                  <span class="sub-value" id="gpu-clock">-- MHz</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="spark-wrap" data-widget="chart">
+            <canvas id="chart-gpu" class="spark-canvas"></canvas>
+          </div>
+
+          <div class="bar-track">
+            <div class="bar-fill" id="gpu-bar" style="width: 0%"></div>
+          </div>
+        </article>
+
+        <!-- RAM Card -->
+        <article class="metric-card" id="card-ram">
+          <div class="card-head">
+            <div class="hw-title-wrap">
+              <span class="hw-tag">MEMÓRIA</span>
+              <span class="hw-name" id="ram-label">RAM</span>
+            </div>
+            <span class="chip-stat" id="ram-total">-- GB</span>
+          </div>
+
+          <div class="card-body">
+            <div class="gauge-wrap" data-widget="gauge">
+              <svg class="gauge-svg" viewBox="0 0 120 120">
+                <circle class="gauge-bg" cx="60" cy="60" r="48" />
+                <circle class="gauge-arc" id="ram-arc" cx="60" cy="60" r="48" />
+              </svg>
+              <div class="gauge-center">
+                <span class="gauge-pct" id="ram-usage">0</span>
+                <span class="gauge-unit">%</span>
+              </div>
+            </div>
+
+            <div class="stat-col">
+              <div class="stat-hero">
+                <span class="stat-label">EM USO</span>
+                <span class="temp-value" id="ram-used-gb">-- GB</span>
+              </div>
+              <div class="stat-mini-grid">
+                <div class="stat-mini">
+                  <span class="stat-label">MB</span>
+                  <span class="sub-value" id="ram-used">-- M</span>
+                </div>
+                <div class="stat-mini">
+                  <span class="stat-label">LIVRE</span>
+                  <span class="sub-value" id="ram-free-gb">-- GB</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="spark-wrap" data-widget="chart">
+            <canvas id="chart-ram" class="spark-canvas"></canvas>
+          </div>
+
+          <div class="bar-track">
+            <div class="bar-fill" id="ram-bar" style="width: 0%"></div>
+          </div>
+        </article>
+      </section>
+
+      <!-- Bottom Telemetry Dock: Disk + Network + Touch Controls -->
+      <footer class="hud-footer">
+        <div class="dock-card disk-box" id="disk-box">
+          <div class="dock-head">
+            <span class="dock-label">ARMAZENAMENTO</span>
+            <span class="dock-io" id="disk-io">R 0.0 • W 0.0 MB/s</span>
+          </div>
+          <div class="disk-list" id="disk-list"></div>
+        </div>
+
+        <div class="dock-card net-box">
+          <div class="net-row">
+            <span class="net-label">▼ DOWNLOAD</span>
+            <span class="net-val"><span id="net-down">0.0</span> <small id="net-unit-down">MB/s</small></span>
+          </div>
+          <div class="net-divider"></div>
+          <div class="net-row">
+            <span class="net-label">▲ UPLOAD</span>
+            <span class="net-val"><span id="net-up">0.0</span> <small id="net-unit-up">MB/s</small></span>
+          </div>
+        </div>
+
+        <div class="touch-actions">
+          <button id="btn-keepawake" class="mini-btn" title="Manter tela ativa no Silk">
+            <span id="keepawake-icon">⚡</span> <span id="keepawake-text">AWAKE</span>
+          </button>
+          <button id="btn-fullscreen" class="mini-btn" title="Tela cheia">⛶ FULL</button>
+        </div>
+      </footer>
+
+      <!-- Freeform Studio Canvas (shown when studio_mode = true) -->
+      <div id="studio-canvas" class="studio-canvas"></div>
+    </div>
+  </main>
+
+  <script src="/js/keepawake.js?v=10"></script>
+  <script src="/js/monitor.js?v=10"></script>
+</body>
+
+</html>
