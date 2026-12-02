@@ -252,9 +252,51 @@ async def api_media_thumbnail():
 
 @app.post("/api/media/{action}")
 async def api_media_control(action: str) -> JSONResponse:
-    """Triggers native Windows media/volume virtual keys (zero extra deps)."""
+    """Controls Windows volume (keybd_event) and active media player (WinRT SMTC)."""
     import ctypes
     import platform
+
+    if action not in ("vol_up", "vol_down", "mute", "play_pause", "next", "prev"):
+        return JSONResponse({"error": "Ação inválida"}, status_code=400)
+
+    if platform.system() != "Windows":
+        return JSONResponse({"ok": False, "error": "Disponível apenas no Windows"}, status_code=501)
+
+    # Direct WinRT SMTC control for Play/Pause/Next/Prev (skips our own Keep-Awake HUD tab!)
+    if action in ("play_pause", "next", "prev"):
+        try:
+            from winrt.windows.media.control import (
+                GlobalSystemMediaTransportControlsSessionManager as MediaManager,
+            )
+
+            mgr = await MediaManager.request_async()
+            sessions = list(mgr.get_sessions())
+            target = None
+            for sess in sessions:
+                try:
+                    info = await sess.try_get_media_properties_async()
+                    title = (info.title or "").strip()
+                    if not title or title == "System Monitor HUD":
+                        continue
+                    pb = sess.get_playback_info()
+                    if int(pb.playback_status) == 4:
+                        target = sess
+                        break
+                    if target is None:
+                        target = sess
+                except Exception:
+                    continue
+
+            if target is not None:
+                if action == "play_pause":
+                    await target.try_toggle_play_pause_async()
+                elif action == "next":
+                    await target.try_skip_next_async()
+                elif action == "prev":
+                    await target.try_skip_previous_async()
+                return JSONResponse({"ok": True, "action": action, "via": "smtc"})
+        except Exception:
+            pass
 
     vk_map = {
         "vol_up": 0xAF,      # VK_VOLUME_UP
@@ -264,20 +306,13 @@ async def api_media_control(action: str) -> JSONResponse:
         "next": 0xB0,        # VK_MEDIA_NEXT_TRACK
         "prev": 0xB1,        # VK_MEDIA_PREV_TRACK
     }
-    vk = vk_map.get(action)
-    if vk is None:
-        return JSONResponse({"error": "Ação inválida"}, status_code=400)
-
-    if platform.system() == "Windows":
-        user32 = ctypes.windll.user32
-        # Volume keys step 2 notches for snappy touch control
-        repeats = 2 if action in ("vol_up", "vol_down") else 1
-        for _ in range(repeats):
-            user32.keybd_event(vk, 0, 0, 0)
-            user32.keybd_event(vk, 0, 2, 0)  # KEYEVENTF_KEYUP
-        return JSONResponse({"ok": True, "action": action})
-
-    return JSONResponse({"ok": False, "error": "Disponível apenas no Windows"}, status_code=501)
+    vk = vk_map[action]
+    user32 = ctypes.windll.user32
+    repeats = 2 if action in ("vol_up", "vol_down") else 1
+    for _ in range(repeats):
+        user32.keybd_event(vk, 0, 0, 0)
+        user32.keybd_event(vk, 0, 2, 0)  # KEYEVENTF_KEYUP
+    return JSONResponse({"ok": True, "action": action, "via": "vk"})
 
 
 @app.get("/api/config")
