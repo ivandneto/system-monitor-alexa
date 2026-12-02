@@ -1,12 +1,14 @@
 <div align="center">
 
+![System Monitor Alexa Banner](docs/banner.jpg)
+
 # ⚡ System Monitor Alexa
 
 **Transforme qualquer Amazon Echo Show (5, 8, 10, 11, 15, 21), tablet ou celular em um monitor de hardware em tempo real via rede local (LAN) — sem nuvem e com delay mínimo.**
 
 ![Python](https://img.shields.io/badge/Python-3.11+-3776AB?style=for-the-badge&logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-WebSocket-009688?style=for-the-badge&logo=fastapi&logoColor=white)
-![Platform](https://img.shields.io/badge/Plataformas-Windows%20%7C%20Linux%20%7C%20macOS-00f0ff?style=for-the-badge)
+![Platform](https://img.shields.io/badge/Windows%20(Completo)%20%7C%20Linux%20%7C%20macOS-00f0ff?style=for-the-badge)
 ![License](https://img.shields.io/badge/Licen%C3%A7a-MIT-fcee0a?style=for-the-badge)
 
 </div>
@@ -16,7 +18,7 @@
 ## ✨ Recursos Principais
 
 - **🚀 100% Local (LAN) via WebSocket:** conecta direto no IP do seu PC (`10–50 ms` de latência), sem depender de nuvem ou assinatura.
-- **🎮 Barra Gamer de FPS & Frametime:**
+- **🎮 Barra Gamer de FPS & Frametime *(exclusivo Windows)*:**
   - Detecta o jogo aberto (**`▶ VALHEIM`**, **`▶ CYBERPUNK2077`**, **`▶ STONESHARD`**) via **RTSS (RivaTuner Statistics Server)** com fallback automático para **HWiNFO PresentMon**.
   - Exibe **FPS atual**, **Frametime (`ms`)**, **MIN / AVG / MAX**, **1% LOW**, **0.1% LOW** e **gráfico de Frametime ao vivo** com escala `↑máx` / `↓mín`.
   - Opção **Só mostrar FPS em jogo** (oculta automaticamente no desktop) + modo **Simular Jogo (Demo FPS)**.
@@ -38,7 +40,23 @@
 - **📱 Espelho 1:1 da sua Echo Show + 4 Rotações:**
   - Detecta automaticamente o modelo e resolução real da Echo Show conectada (`Echo Show 5, 8/10, 11, 15/21`) e suporta rotação **`0°`**, **`90°`**, **`180°`** e **`270°`** (ideal pra Echo Show 15/21 montada na vertical!).
 - **⚡ Keep Awake para Amazon Silk:** mantém o navegador Silk da Echo Show aberto sem voltar pra tela inicial da Alexa.
-- **🖥️ App na Bandeja do Windows (`System Tray`):** roda silenciosamente ao lado do relógio com status ao vivo, **Iniciar com o Windows**, **Reiniciar Servidor** e **Fechar**.
+- **🖥️ App na Bandeja do Sistema (`System Tray`):** roda silenciosamente ao lado do relógio com status ao vivo, **Iniciar com o Windows**, **Reiniciar Servidor** e **Fechar**.
+
+---
+
+## 💻 Compatibilidade por Sistema
+
+> **Experiência mais completa no Windows** (inclui FPS/Frametime/Nome do Jogo via RTSS, +390 sensores do HWiNFO e autostart automático). No **Linux** e **macOS**, o dashboard, Modo Estúdio, temas e métricas base funcionam normalmente!
+
+| Recurso | Windows | Linux | macOS |
+| :--- | :---: | :---: | :---: |
+| **HUD Echo Show + WebSocket + 17 Temas + Modo Estúdio** | ✅ Completo | ✅ Completo | ✅ Completo |
+| **CPU %, Clock, RAM, Multi-Disco, Rede, Uptime** | ✅ Completo | ✅ Completo | ✅ Completo |
+| **GPU NVIDIA (`nvidia-smi` — %, Temp, VRAM, Clock, Watts)** | ✅ Completo | ✅ Completo | ❌ |
+| **Temperatura da CPU** | ✅ HWiNFO / LHM | ✅ Nativo (`psutil`) | ⚠️ Indisponível |
+| **FPS / Frametime / Nome do Jogo (RTSS / HWiNFO)** | ✅ Completo | ❌ | ❌ |
+| **Sensores Livres do HWiNFO no Modo Estúdio** | ✅ Completo | ❌ | ❌ |
+| **Iniciar com o Sistema (pelo menu da bandeja)** | ✅ Automático | ⚠️ Manual | ⚠️ Manual |
 
 ---
 
