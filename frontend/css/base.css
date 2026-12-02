@@ -931,20 +931,21 @@ body.studio-mode .studio-canvas .media-box {
 }
 
 .media-btn-group {
-  flex: 1.15;
-  display: flex;
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(46px, 78px));
+  grid-auto-rows: 1fr;
   align-items: center;
-  justify-content: flex-end;
-  gap: clamp(6px, 1.4cqw, 14px);
-  min-width: 0;
-  height: 100%;
+  gap: clamp(6px, 1.2vmin, 10px);
+  height: calc(100% - 4px);
+  max-height: 140px;
 }
 
 .media-btn {
   appearance: none;
-  flex: 1 1 48px;
-  max-width: 110px;
-  height: clamp(38px, 68cqh, 82px);
+  width: 100%;
+  height: 100%;
+  min-height: 34px;
   border: 1.5px solid color-mix(in srgb, var(--accent) 60%, transparent);
   background: rgba(6, 10, 16, 0.58);
   color: var(--accent);
@@ -957,8 +958,8 @@ body.studio-mode .studio-canvas .media-box {
 }
 
 .media-btn svg {
-  width: clamp(20px, 38cqh, 40px);
-  height: clamp(20px, 38cqh, 40px);
+  width: clamp(18px, 3vmin, 32px);
+  height: clamp(18px, 3vmin, 32px);
   fill: currentColor;
   filter: drop-shadow(0 0 6px color-mix(in srgb, currentColor 55%, transparent));
   pointer-events: none;
@@ -981,25 +982,30 @@ body.studio-mode .studio-canvas .media-box {
 }
 
 .media-sep {
-  width: 1px;
-  height: 55%;
-  background: rgba(255, 255, 255, 0.18);
-  flex-shrink: 0;
+  display: none;
 }
 
-/* Square / Tall Player Card: Big Album on top -> Title -> 2x3 Button Grid */
-@container block (min-height: 150px) {
+/* Low single-row bar: put all 6 buttons in 1 horizontal row */
+@container block (max-height: 95px) {
+  .media-btn-group {
+    grid-template-columns: repeat(6, minmax(38px, 64px));
+    max-height: 60px;
+  }
+}
+
+/* True Square / Tall Player Card (only when tall AND not ultra-wide) */
+@container block (max-aspect-ratio: 1.35/1) and (min-height: 220px) {
   .media-box {
     flex-direction: column;
     justify-content: space-between;
     align-items: center;
     text-align: center;
-    gap: 10px;
+    gap: 8px;
   }
 
   .media-thumb {
-    height: 44cqh;
-    max-height: 240px;
+    height: 36cqh;
+    max-height: 190px;
     width: auto;
   }
 
@@ -1010,32 +1016,20 @@ body.studio-mode .studio-canvas .media-box {
   }
 
   .media-btn-group {
-    flex: 0 0 auto;
     width: 100%;
     height: auto;
-    display: grid;
+    max-height: none;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 8px;
   }
 
   .media-btn {
-    max-width: none;
-    width: 100%;
-    height: clamp(38px, 14cqh, 64px);
-  }
-
-  .media-btn svg {
-    width: clamp(20px, 8cqh, 34px);
-    height: clamp(20px, 8cqh, 34px);
-  }
-
-  .media-sep {
-    display: none;
+    height: clamp(34px, 12cqh, 56px);
   }
 }
 
 /* Narrow Vertical Column (Botões em pé!) */
-@container block (max-width: 185px) and (min-height: 180px) {
+@container block (max-width: 185px) and (min-height: 220px) {
   .media-box {
     flex-direction: column;
     align-items: center;
@@ -1044,18 +1038,19 @@ body.studio-mode .studio-canvas .media-box {
   }
 
   .media-thumb {
-    width: 82%;
+    width: 78%;
     height: auto;
-    max-height: 28cqh;
+    max-height: 24cqh;
   }
 
   .media-btn-group {
+    width: 100%;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 6px;
   }
 
   .media-btn {
-    height: clamp(32px, 10cqh, 52px);
+    height: clamp(30px, 9cqh, 46px);
   }
 }
 
