@@ -223,7 +223,7 @@ async def api_delete_theme(theme_id: str) -> JSONResponse:
 
 @app.get("/api/backgrounds")
 async def api_list_backgrounds() -> JSONResponse:
-    exts = {".png", ".jpg", ".jpeg", ".webp", ".gif"}
+    exts = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".mp4", ".webm"}
     items = []
     seen: set[str] = set()
     # Built-in backgrounds
@@ -273,11 +273,11 @@ async def api_upload_background(payload: dict[str, Any]) -> JSONResponse:
     except Exception:
         return JSONResponse({"error": "Base64 inválido."}, status_code=400)
 
-    if len(raw) > 12 * 1024 * 1024:
-        return JSONResponse({"error": "Arquivo maior que 12 MB."}, status_code=400)
+    if len(raw) > 50 * 1024 * 1024:
+        return JSONResponse({"error": "Arquivo maior que 50 MB."}, status_code=400)
 
     ext = Path(filename).suffix.lower()
-    if ext not in {".png", ".jpg", ".jpeg", ".webp", ".gif"}:
+    if ext not in {".png", ".jpg", ".jpeg", ".webp", ".gif", ".mp4", ".webm"}:
         ext = ".png"
 
     stem = re.sub(r"[^a-z0-9]+", "-", Path(filename).stem.lower()).strip("-") or "custom"

@@ -32,16 +32,25 @@ body {
   font-family: var(--font-ui);
 }
 
-#bg-layer {
+#bg-layer,
+#bg-video {
   position: fixed;
   inset: -12px;
+  width: calc(100% + 24px);
+  height: calc(100% + 24px);
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
+  object-fit: cover;
   opacity: 0.55;
   filter: blur(2px);
   z-index: 0;
   transition: opacity 0.3s ease, filter 0.3s ease, background-image 0.35s ease;
+  pointer-events: none;
+}
+
+#bg-video {
+  display: none;
 }
 
 #bg-vignette {
@@ -1081,14 +1090,16 @@ body.studio-mode .studio-canvas .net-box {
   overflow: hidden;
 }
 
-.avatar-block-inner img {
+.avatar-block-inner img,
+.avatar-block-inner video {
   width: 100%;
   height: 100%;
   object-fit: contain;
   pointer-events: none;
 }
 
-.avatar-block-inner.cover img {
+.avatar-block-inner.cover img,
+.avatar-block-inner.cover video {
   object-fit: cover;
 }
 

@@ -12,6 +12,7 @@
   const el = {
     body: document.body,
     bgLayer: document.getElementById("bg-layer"),
+    bgVideo: document.getElementById("bg-video"),
     stage: document.getElementById("stage"),
     brightnessMask: document.getElementById("brightness-mask"),
     brandTitle: document.getElementById("brand-title"),
@@ -183,10 +184,23 @@
       } else if (blk.type === "avatar") {
         const inner = document.createElement("div");
         inner.className = "avatar-block-inner" + (blk.framed ? " framed" : "") + (blk.cover ? " cover" : "");
-        const img = document.createElement("img");
-        img.src = blk.image_url || "";
-        img.alt = "Avatar";
-        inner.appendChild(img);
+        const mediaUrl = blk.image_url || "";
+        if (/\.(mp4|webm)(\?.*)?$/i.test(mediaUrl)) {
+          const vid = document.createElement("video");
+          vid.src = mediaUrl;
+          vid.autoplay = true;
+          vid.loop = true;
+          vid.muted = true;
+          vid.playsInline = true;
+          vid.setAttribute("playsinline", "");
+          inner.appendChild(vid);
+          vid.play().catch(() => {});
+        } else {
+          const img = document.createElement("img");
+          img.src = mediaUrl;
+          img.alt = "Avatar";
+          inner.appendChild(img);
+        }
         wrap.appendChild(inner);
       }
 
@@ -397,12 +411,35 @@
     const cardAlpha = Math.max(0, Math.min(95, Number(config.card_opacity ?? 35))) / 100;
     root.setProperty("--card-alpha", cardAlpha.toFixed(2));
 
-    // Background image + opacity + blur
-    if (config.bg_image) {
-      el.bgLayer.style.backgroundImage = `url("${config.bg_image}")`;
-      el.bgLayer.style.opacity = String(Math.max(0, Math.min(100, Number(config.bg_opacity ?? 55))) / 100);
-      el.bgLayer.style.filter = `blur(${Math.max(0, Math.min(16, Number(config.bg_blur ?? 2)))}px)`;
+    // Background image or looping video + opacity + blur
+    const bgUrl = config.bg_image || "";
+    const bgOp = String(Math.max(0, Math.min(100, Number(config.bg_opacity ?? 55))) / 100);
+    const bgBlur = `blur(${Math.max(0, Math.min(16, Number(config.bg_blur ?? 0)))}px)`;
+    if (bgUrl && /\.(mp4|webm)(\?.*)?$/i.test(bgUrl)) {
+      el.bgLayer.style.backgroundImage = "none";
+      el.bgLayer.style.opacity = "0";
+      if (el.bgVideo) {
+        if (el.bgVideo.getAttribute("src") !== bgUrl) {
+          el.bgVideo.setAttribute("src", bgUrl);
+        }
+        el.bgVideo.style.display = "block";
+        el.bgVideo.style.opacity = bgOp;
+        el.bgVideo.style.filter = bgBlur;
+        el.bgVideo.play().catch(() => {});
+      }
+    } else if (bgUrl) {
+      if (el.bgVideo) {
+        el.bgVideo.pause();
+        el.bgVideo.style.display = "none";
+      }
+      el.bgLayer.style.backgroundImage = `url("${bgUrl}")`;
+      el.bgLayer.style.opacity = bgOp;
+      el.bgLayer.style.filter = bgBlur;
     } else {
+      if (el.bgVideo) {
+        el.bgVideo.pause();
+        el.bgVideo.style.display = "none";
+      }
       el.bgLayer.style.backgroundImage = "none";
       el.bgLayer.style.opacity = "0";
     }
