@@ -10,8 +10,8 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Rajdhani:wght@600;700&family=Share+Tech+Mono&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="/css/base.css?v=7" />
-  <link rel="stylesheet" href="/css/themes.css?v=7" />
+  <link rel="stylesheet" href="/css/base.css?v=11" />
+  <link rel="stylesheet" href="/css/themes.css?v=11" />
 </head>
 
 <body data-theme="cyberpunk">
@@ -274,13 +274,6 @@
             <span class="net-val"><span id="net-up">0.0</span> <small id="net-unit-up">MB/s</small></span>
           </div>
         </div>
-
-        <div class="touch-actions">
-          <button id="btn-keepawake" class="mini-btn" title="Manter tela ativa no Silk">
-            <span id="keepawake-icon">⚡</span> <span id="keepawake-text">AWAKE</span>
-          </button>
-          <button id="btn-fullscreen" class="mini-btn" title="Tela cheia">⛶ FULL</button>
-        </div>
       </footer>
 
       <!-- Freeform Studio Canvas (shown when studio_mode = true) -->
@@ -288,8 +281,16 @@
     </div>
   </main>
 
-  <script src="/js/keepawake.js?v=10"></script>
-  <script src="/js/monitor.js?v=10"></script>
+  <!-- Floating Echo Show Touch Controls (always visible in Classic & Studio modes; hidden in preview) -->
+  <div class="touch-actions floating-controls">
+    <button id="btn-keepawake" class="mini-btn" title="Manter tela ativa no Silk">
+      <span id="keepawake-icon">⚡</span> <span id="keepawake-text">TOQUE AWAKE</span>
+    </button>
+    <button id="btn-fullscreen" class="mini-btn" title="Tela cheia">⛶ FULL</button>
+  </div>
+
+  <script src="/js/keepawake.js?v=11"></script>
+  <script src="/js/monitor.js?v=11"></script>
 </body>
 
 </html>

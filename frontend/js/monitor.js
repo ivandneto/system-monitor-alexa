@@ -126,12 +126,11 @@
     [el.cardCpu, el.cardGpu, el.cardRam].forEach((card) => {
       if (card.parentElement !== el.metricsGrid) el.metricsGrid.appendChild(card);
     });
-    const touchActions = document.querySelector(".touch-actions");
     if (el.diskBox.parentElement !== el.hudFooter) {
-      el.hudFooter.insertBefore(el.diskBox, touchActions);
+      el.hudFooter.appendChild(el.diskBox);
     }
     if (el.netBox.parentElement !== el.hudFooter) {
-      el.hudFooter.insertBefore(el.netBox, touchActions);
+      el.hudFooter.appendChild(el.netBox);
     }
     el.studioCanvas.innerHTML = "";
     customSensorValEls.clear();
