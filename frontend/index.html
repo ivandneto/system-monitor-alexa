@@ -10,8 +10,8 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Rajdhani:wght@600;700&family=Share+Tech+Mono&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="/css/base.css?v=18" />
-  <link rel="stylesheet" href="/css/themes.css?v=18" />
+  <link rel="stylesheet" href="/css/base.css?v=19" />
+  <link rel="stylesheet" href="/css/themes.css?v=19" />
 </head>
 
 <body data-theme="cyberpunk">
@@ -282,48 +282,38 @@
     </div>
   </main>
 
-  <!-- Hidden reusable Media/Volume Control Widget (docked in Studio Mode) -->
-  <section class="dock-card media-box" id="media-box" style="display: none;">
+  <!-- 3 Modular Media Widgets (docked independently in Studio Mode) -->
+  <section class="dock-card nowplaying-box" id="nowplaying-box" style="display: none;">
     <img id="media-thumb" class="media-thumb" alt="" style="display: none;" />
     <div class="media-info">
-      <span class="dock-label media-title" id="media-status">♫ ÁUDIO // MÍDIA</span>
+      <span class="dock-label media-title" id="media-status">♫ TOCANDO AGORA</span>
       <span class="media-track" id="media-track">Nada reproduzindo</span>
       <span class="media-artist" id="media-artist"></span>
     </div>
-    <div class="media-btn-group">
-      <button type="button" class="media-btn" data-media="prev" title="Anterior">
-        <svg viewBox="0 0 24 24">
-          <path d="M6 6h2v12H6zm3.5 6l8.5 6V6z" />
-        </svg>
-      </button>
-      <button type="button" class="media-btn media-play" data-media="play_pause" title="Play / Pause">
-        <svg viewBox="0 0 24 24">
-          <path d="M5 5v14l9-7-9-7zm11 0h2.5v14H16V5zm4 0h2.5v14H20V5z" />
-        </svg>
-      </button>
-      <button type="button" class="media-btn" data-media="next" title="Próxima">
-        <svg viewBox="0 0 24 24">
-          <path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z" />
-        </svg>
-      </button>
-      <span class="media-sep"></span>
-      <button type="button" class="media-btn" data-media="mute" title="Mudo">
-        <svg viewBox="0 0 24 24">
-          <path
-            d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51A8.796 8.796 0 0 0 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06a8.99 8.99 0 0 0 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z" />
-        </svg>
-      </button>
-      <button type="button" class="media-btn" data-media="vol_down" title="Volume -">
-        <svg viewBox="0 0 24 24">
-          <path d="M3 9v6h4l5 5V4L7 9H3zm12 2h6v2h-6z" />
-        </svg>
-      </button>
-      <button type="button" class="media-btn" data-media="vol_up" title="Volume +">
-        <svg viewBox="0 0 24 24">
-          <path d="M3 9v6h4l5 5V4L7 9H3zm13 2V8h2v3h3v2h-3v3h-2v-3h-3v-2h3z" />
-        </svg>
-      </button>
-    </div>
+  </section>
+
+  <section class="dock-card media-controls-box" id="playback-box" style="display: none;">
+    <button type="button" class="media-btn" data-media="prev" title="Anterior">
+      <svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z" /></svg>
+    </button>
+    <button type="button" class="media-btn media-play" data-media="play_pause" title="Play / Pause">
+      <svg viewBox="0 0 24 24"><path d="M5 5v14l9-7-9-7zm11 0h2.5v14H16V5zm4 0h2.5v14H20V5z" /></svg>
+    </button>
+    <button type="button" class="media-btn" data-media="next" title="Próxima">
+      <svg viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z" /></svg>
+    </button>
+  </section>
+
+  <section class="dock-card media-controls-box" id="volume-box" style="display: none;">
+    <button type="button" class="media-btn" data-media="mute" title="Mudo">
+      <svg viewBox="0 0 24 24"><path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51A8.796 8.796 0 0 0 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06a8.99 8.99 0 0 0 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z" /></svg>
+    </button>
+    <button type="button" class="media-btn" data-media="vol_down" title="Volume -">
+      <svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm12 2h6v2h-6z" /></svg>
+    </button>
+    <button type="button" class="media-btn" data-media="vol_up" title="Volume +">
+      <svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13 2V8h2v3h3v2h-3v3h-2v-3h-3v-2h3z" /></svg>
+    </button>
   </section>
 
   <!-- Floating Echo Show Touch Controls (always visible in Classic & Studio modes; hidden in preview) -->
@@ -334,8 +324,8 @@
     <button id="btn-fullscreen" class="mini-btn" title="Tela cheia">⛶ FULL</button>
   </div>
 
-  <script src="/js/keepawake.js?v=16"></script>
-  <script src="/js/monitor.js?v=16"></script>
+  <script src="/js/keepawake.js?v=19"></script>
+  <script src="/js/monitor.js?v=19"></script>
 </body>
 
 </html>

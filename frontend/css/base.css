@@ -871,23 +871,24 @@ body.studio-mode .studio-canvas .fps-strip,
 body.studio-mode .studio-canvas .frametime-card,
 body.studio-mode .studio-canvas .metric-card,
 body.studio-mode .studio-canvas .dock-card,
-body.studio-mode .studio-canvas .media-box {
+body.studio-mode .studio-canvas .nowplaying-box,
+body.studio-mode .studio-canvas .media-controls-box {
   display: flex !important;
   width: 100%;
   height: 100%;
 }
 
-/* Media & Volume Touch Control Block (Fluid + Adaptive) */
-.media-box {
+/* 1) Now Playing Block (Album Art + Track + Artist) */
+.nowplaying-box {
   align-items: center;
-  justify-content: space-between;
-  gap: clamp(10px, 2cqw, 20px);
-  padding: clamp(8px, 1.4vmin, 16px) clamp(10px, 2vmin, 22px);
+  justify-content: flex-start;
+  gap: clamp(10px, 3cqw, 22px);
+  padding: clamp(8px, 1.4vmin, 16px) clamp(10px, 2vmin, 20px);
 }
 
 .media-thumb {
   height: calc(100% - 4px);
-  max-height: 220px;
+  max-height: 260px;
   aspect-ratio: 1 / 1;
   width: auto;
   border-radius: 10px;
@@ -898,7 +899,7 @@ body.studio-mode .studio-canvas .media-box {
 }
 
 .media-info {
-  flex: 1 1 140px;
+  flex: 1 1 120px;
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -908,12 +909,12 @@ body.studio-mode .studio-canvas .media-box {
 
 .media-title {
   flex-shrink: 0;
-  font-size: calc(clamp(0.6rem, 1.2vmin, 0.88rem) * var(--font-scale));
+  font-size: calc(clamp(0.6rem, 1.2vmin, 0.9rem) * var(--font-scale));
 }
 
 .media-track {
   font-family: var(--font-ui);
-  font-size: calc(clamp(0.95rem, 2.2vmin, 1.65rem) * var(--font-scale));
+  font-size: calc(clamp(0.95rem, 2.3vmin, 1.8rem) * var(--font-scale));
   font-weight: 700;
   color: var(--accent);
   white-space: nowrap;
@@ -923,29 +924,52 @@ body.studio-mode .studio-canvas .media-box {
 
 .media-artist {
   font-family: var(--font-mono);
-  font-size: calc(clamp(0.68rem, 1.4vmin, 1rem) * var(--font-scale));
+  font-size: calc(clamp(0.68rem, 1.45vmin, 1.05rem) * var(--font-scale));
   color: var(--text-dim);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.media-btn-group {
-  flex: 0 0 auto;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(46px, 78px));
-  grid-auto-rows: 1fr;
-  align-items: center;
-  gap: clamp(6px, 1.2vmin, 10px);
-  height: calc(100% - 4px);
-  max-height: 140px;
+/* Now Playing -> Square / Tall Card: Big Album on Top + Centered Text Below */
+@container block (max-aspect-ratio: 1.45/1) {
+  .nowplaying-box {
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    gap: 8px;
+  }
+
+  .media-thumb {
+    height: 55cqh;
+    max-width: 85cqw;
+    width: auto;
+  }
+
+  .media-info {
+    flex: 0 0 auto;
+    width: 100%;
+    align-items: center;
+  }
+}
+
+/* 2 & 3) Playback & Volume Control Blocks (Horizontal row OR Vertical stack!) */
+.media-controls-box {
+  flex-direction: row;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: clamp(6px, 2cqw, 14px);
+  padding: clamp(6px, 1.2vmin, 12px);
 }
 
 .media-btn {
   appearance: none;
+  flex: 1 1 0;
   width: 100%;
   height: 100%;
-  min-height: 34px;
+  min-width: 0;
+  min-height: 0;
   border: 1.5px solid color-mix(in srgb, var(--accent) 60%, transparent);
   background: rgba(6, 10, 16, 0.58);
   color: var(--accent);
@@ -958,8 +982,8 @@ body.studio-mode .studio-canvas .media-box {
 }
 
 .media-btn svg {
-  width: clamp(18px, 3vmin, 32px);
-  height: clamp(18px, 3vmin, 32px);
+  width: clamp(18px, 38cqmin, 44px);
+  height: clamp(18px, 38cqmin, 44px);
   fill: currentColor;
   filter: drop-shadow(0 0 6px color-mix(in srgb, currentColor 55%, transparent));
   pointer-events: none;
@@ -981,76 +1005,11 @@ body.studio-mode .studio-canvas .media-box {
   color: var(--secondary);
 }
 
-.media-sep {
-  display: none;
-}
-
-/* Low single-row bar: put all 6 buttons in 1 horizontal row */
-@container block (max-height: 95px) {
-  .media-btn-group {
-    grid-template-columns: repeat(6, minmax(38px, 64px));
-    max-height: 60px;
-  }
-}
-
-/* True Square / Tall Player Card (only when tall AND not ultra-wide) */
-@container block (max-aspect-ratio: 1.35/1) and (min-height: 220px) {
-  .media-box {
+/* Auto-stack buttons vertically when the block is taller than wide! */
+@container block (max-aspect-ratio: 1/1) {
+  .media-controls-box {
     flex-direction: column;
-    justify-content: space-between;
-    align-items: center;
-    text-align: center;
-    gap: 8px;
-  }
-
-  .media-thumb {
-    height: 36cqh;
-    max-height: 190px;
-    width: auto;
-  }
-
-  .media-info {
-    flex: 0 0 auto;
-    width: 100%;
-    align-items: center;
-  }
-
-  .media-btn-group {
-    width: 100%;
-    height: auto;
-    max-height: none;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
-  }
-
-  .media-btn {
-    height: clamp(34px, 12cqh, 56px);
-  }
-}
-
-/* Narrow Vertical Column (Botões em pé!) */
-@container block (max-width: 185px) and (min-height: 220px) {
-  .media-box {
-    flex-direction: column;
-    align-items: center;
-    justify-content: space-between;
-    gap: 6px;
-  }
-
-  .media-thumb {
-    width: 78%;
-    height: auto;
-    max-height: 24cqh;
-  }
-
-  .media-btn-group {
-    width: 100%;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 6px;
-  }
-
-  .media-btn {
-    height: clamp(30px, 9cqh, 46px);
+    gap: clamp(6px, 2cqh, 14px);
   }
 }
 

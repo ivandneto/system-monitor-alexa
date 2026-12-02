@@ -92,7 +92,9 @@
     cardRam: document.getElementById("card-ram"),
     diskBox: document.getElementById("disk-box"),
     netBox: document.querySelector(".net-box"),
-    mediaBox: document.getElementById("media-box"),
+    nowPlayingBox: document.getElementById("nowplaying-box"),
+    playbackBox: document.getElementById("playback-box"),
+    volumeBox: document.getElementById("volume-box"),
     mediaThumb: document.getElementById("media-thumb"),
     mediaStatus: document.getElementById("media-status"),
     mediaTrack: document.getElementById("media-track"),
@@ -113,7 +115,10 @@
     ram: () => el.cardRam,
     disk: () => el.diskBox,
     net: () => el.netBox,
-    media: () => el.mediaBox,
+    media: () => el.nowPlayingBox,
+    nowplaying: () => el.nowPlayingBox,
+    playback: () => el.playbackBox,
+    volume: () => el.volumeBox,
   };
 
   function restoreClassicLayout() {
@@ -139,9 +144,11 @@
     if (el.netBox.parentElement !== el.hudFooter) {
       el.hudFooter.appendChild(el.netBox);
     }
-    if (el.mediaBox && el.mediaBox.parentElement !== document.body) {
-      document.body.appendChild(el.mediaBox);
-    }
+    [el.nowPlayingBox, el.playbackBox, el.volumeBox].forEach((node) => {
+      if (node && node.parentElement !== document.body) {
+        document.body.appendChild(node);
+      }
+    });
     el.studioCanvas.innerHTML = "";
     customSensorValEls.clear();
     lastStudioSig = "";
@@ -781,20 +788,18 @@
 
   let lastThumbKey = "";
 
-  // Bind touch media & volume controls (Windows PC audio)
-  if (el.mediaBox) {
-    el.mediaBox.querySelectorAll("[data-media]").forEach((btn) => {
-      btn.addEventListener("pointerdown", (e) => {
-        if (!IS_PREVIEW) e.stopPropagation();
-      });
-      btn.addEventListener("click", (e) => {
-        if (IS_PREVIEW) return;
-        e.stopPropagation();
-        const act = btn.dataset.media;
-        fetch(`/api/media/${encodeURIComponent(act)}`, { method: "POST" }).catch(() => { });
-      });
+  // Bind touch media & volume controls across both Playback & Volume blocks
+  document.querySelectorAll("[data-media]").forEach((btn) => {
+    btn.addEventListener("pointerdown", (e) => {
+      if (!IS_PREVIEW) e.stopPropagation();
     });
-  }
+    btn.addEventListener("click", (e) => {
+      if (IS_PREVIEW) return;
+      e.stopPropagation();
+      const act = btn.dataset.media;
+      fetch(`/api/media/${encodeURIComponent(act)}`, { method: "POST" }).catch(() => { });
+    });
+  });
 
   if (IS_PREVIEW) {
     document.querySelector(".touch-actions").style.display = "none";
