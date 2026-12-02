@@ -13,6 +13,7 @@
     body: document.body,
     bgLayer: document.getElementById("bg-layer"),
     bgVideo: document.getElementById("bg-video"),
+    bgVignette: document.getElementById("bg-vignette"),
     stage: document.getElementById("stage"),
     brightnessMask: document.getElementById("brightness-mask"),
     brandTitle: document.getElementById("brand-title"),
@@ -99,11 +100,38 @@
     mediaStatus: document.getElementById("media-status"),
     mediaTrack: document.getElementById("media-track"),
     mediaArtist: document.getElementById("media-artist"),
+    mediaProgressWrap: document.getElementById("media-progress-wrap"),
+    mediaProgressFill: document.getElementById("media-progress-fill"),
+    mediaTimeCur: document.getElementById("media-time-cur"),
+    mediaTimeDur: document.getElementById("media-time-dur"),
+    volSlider: document.getElementById("vol-slider"),
+    volPct: document.getElementById("vol-pct"),
+    btnVolMute: document.getElementById("btn-vol-mute"),
+    deckBox: document.getElementById("deck-box"),
+    deckGrid: document.getElementById("deck-grid"),
+    procsBox: document.getElementById("procs-box"),
+    procsList: document.getElementById("procs-list"),
+    btnProcsMode: document.getElementById("btn-procs-mode"),
+    powerfansBox: document.getElementById("powerfans-box"),
+    pfTotal: document.getElementById("pf-total"),
+    pfCpuW: document.getElementById("pf-cpu-w"),
+    pfGpuW: document.getElementById("pf-gpu-w"),
+    pfFansList: document.getElementById("pf-fans-list"),
+    thermalAlert: document.getElementById("thermal-alert"),
+    autoProfilePill: document.getElementById("autoprofile-pill"),
+    pageSwitcher: document.getElementById("page-switcher"),
   };
 
   const IS_PREVIEW = new URLSearchParams(location.search).get("preview") === "1";
   let lastStudioSig = "";
   let isDraggingStudio = false;
+  let isDraggingVol = false;
+  let procsMode = "cpu";
+  let localPageIdx = 0;
+  let allThemesCache = [];
+  let baseConfigSnapshot = null;
+  let activeAutoProfileId = null;
+  let lastDeckSig = "";
   const customSensorValEls = new Map();
 
   const BUILTIN_WIDGET_MAP = {
@@ -119,6 +147,9 @@
     nowplaying: () => el.nowPlayingBox,
     playback: () => el.playbackBox,
     volume: () => el.volumeBox,
+    deck: () => el.deckBox,
+    procs: () => el.procsBox,
+    powerfans: () => el.powerfansBox,
   };
 
   function restoreClassicLayout() {
@@ -144,7 +175,7 @@
     if (el.netBox.parentElement !== el.hudFooter) {
       el.hudFooter.appendChild(el.netBox);
     }
-    [el.nowPlayingBox, el.playbackBox, el.volumeBox].forEach((node) => {
+    [el.nowPlayingBox, el.playbackBox, el.volumeBox, el.deckBox, el.procsBox, el.powerfansBox].forEach((node) => {
       if (node && node.parentElement !== document.body) {
         document.body.appendChild(node);
       }
@@ -203,12 +234,18 @@
         const mediaUrl = blk.image_url || "";
         if (/\.(mp4|webm)(\?.*)?$/i.test(mediaUrl)) {
           const vid = document.createElement("video");
-          vid.src = mediaUrl;
           vid.autoplay = true;
           vid.loop = true;
           vid.muted = true;
+          vid.defaultMuted = true;
           vid.playsInline = true;
+          vid.setAttribute("muted", "");
           vid.setAttribute("playsinline", "");
+          vid.oncanplay = () => {
+            vid.muted = true;
+            vid.play().catch(() => { });
+          };
+          vid.src = mediaUrl;
           inner.appendChild(vid);
           vid.play().catch(() => { });
         } else {
@@ -221,6 +258,22 @@
       }
 
       if (IS_PREVIEW) {
+        const commitStudioBlocks = (nextBlocks) => {
+          const pages = Array.isArray(config.studio_pages) ? config.studio_pages : [];
+          if (pages.length > 0) {
+            const idx = Math.max(0, Math.min(pages.length - 1, Number(config.active_page || 0)));
+            const nextPages = pages.map((p, i) => (i === idx ? Object.assign({}, p, { blocks: nextBlocks }) : p));
+            config.studio_pages = nextPages;
+            config.studio_blocks = nextBlocks;
+            lastStudioSig = JSON.stringify(nextBlocks);
+            window.parent.postMessage({ type: "studio_blocks_changed", blocks: nextBlocks, pages: nextPages }, "*");
+          } else {
+            config.studio_blocks = nextBlocks;
+            lastStudioSig = JSON.stringify(nextBlocks);
+            window.parent.postMessage({ type: "studio_blocks_changed", blocks: nextBlocks }, "*");
+          }
+        };
+
         const del = document.createElement("button");
         del.className = "studio-del-btn";
         del.title = "Remover bloco";
@@ -228,11 +281,11 @@
         del.addEventListener("pointerdown", (e) => e.stopPropagation());
         del.addEventListener("click", (e) => {
           e.stopPropagation();
-          const next = (config.studio_blocks || []).filter((b) => b.id !== blk.id);
-          config.studio_blocks = next;
+          const curList = getActiveStudioBlocks(config);
+          const next = curList.filter((b) => b.id !== blk.id);
+          commitStudioBlocks(next);
           lastStudioSig = "";
           renderStudioLayout(next);
-          window.parent.postMessage({ type: "studio_blocks_changed", blocks: next }, "*");
         });
         wrap.appendChild(del);
 
@@ -279,12 +332,11 @@
             wrap.removeEventListener("pointerup", onUp);
             wrap.removeEventListener("pointercancel", onUp);
             wrap.removeEventListener("lostpointercapture", onUp);
-            const updated = (config.studio_blocks || []).map((b) =>
+            const curList = getActiveStudioBlocks(config);
+            const updated = curList.map((b) =>
               b.id === blk.id ? Object.assign({}, b, { x: blk.x, y: blk.y, w: blk.w, h: blk.h }) : b
             );
-            config.studio_blocks = updated;
-            lastStudioSig = JSON.stringify(updated);
-            window.parent.postMessage({ type: "studio_blocks_changed", blocks: updated }, "*");
+            commitStudioBlocks(updated);
           };
 
           wrap.addEventListener("pointermove", onMove);
@@ -302,6 +354,7 @@
 
   const THEME_TITLES = {
     cyberpunk: { title: "CYBERPUNK 2077", sub: "NIGHT CITY TELEMETRY // LIVE STREAM" },
+    tarkov: { title: "ESCAPE FROM TARKOV", sub: "NORVINSK REGION // TACTICAL TELEMETRY" },
     minimal: { title: "SYSTEM MONITOR", sub: "REALTIME HARDWARE TELEMETRY" },
     neon: { title: "NEON SYNTH // HUD", sub: "SYNTHWAVE HARDWARE STREAM" },
     matrix: { title: "SYS_MONITOR.EXE", sub: "ROOT@LOCALHOST // LIVE FEED" },
@@ -345,7 +398,9 @@
 
   function drawSparkline(canvas, data, accentColor, maxVal = 100) {
     if (!canvas || canvas.offsetWidth === 0 || canvas.offsetHeight === 0) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = el.body.classList.contains("has-bg-video")
+      ? 1
+      : Math.min(window.devicePixelRatio || 1, 2);
     const w = Math.floor(canvas.offsetWidth * dpr);
     const h = Math.floor(canvas.offsetHeight * dpr);
     if (canvas.width !== w || canvas.height !== h) {
@@ -413,7 +468,117 @@
     drawSparkline(el.chartFrametime, history.frametime, secondary, maxFt);
   }
 
-  function applyConfig(nextCfg) {
+  const DECK_ICONS = {
+    mic: '<svg viewBox="0 0 24 24"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.91-3c-.49 0-.9.36-.98.85C16.52 14.2 14.47 16 12 16s-4.52-1.8-4.93-4.15c-.08-.49-.49-.85-.98-.85-.61 0-1.09.54-1 1.14.49 3 2.89 5.35 5.91 5.78V20c0 .55.45 1 1 1s1-.45 1-1v-2.08c3.02-.43 5.42-2.78 5.91-5.78.1-.6-.39-1.14-1-1.14z"/></svg>',
+    clip: '<svg viewBox="0 0 24 24"><path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/></svg>',
+    camera: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M9 2L7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z"/></svg>',
+    audio: '<svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 0 0-9 9v7c0 1.1.9 2 2 2h4v-8H5v-1c0-3.87 3.13-7 7-7s7 3.13 7 7v1h-4v8h4c1.1 0 2-.9 2-2v-7a9 9 0 0 0-9-9z"/></svg>',
+    cpu: '<svg viewBox="0 0 24 24"><path d="M9 3v2H7c-1.1 0-2 .9-2 2v2H3v2h2v2H3v2h2v2c0 1.1.9 2 2 2h2v2h2v-2h2v2h2v-2h2c1.1 0 2-.9 2-2v-2h2v-2h-2v-2h2V9h-2V7c0-1.1-.9-2-2-2h-2V3h-2v2h-2V3H9zm0 6h6v6H9V9z"/></svg>',
+    lock: '<svg viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>',
+    bolt: '<svg viewBox="0 0 24 24"><path d="M11 21h-1l1-7H7.5c-.58 0-.57-.32-.38-.66.19-.34.05-.08.07-.12C8.48 10.94 10.42 7.54 13 3h1l-1 7h3.5c.49 0 .56.33.47.51l-.07.15C12.96 17.55 11 21 11 21z"/></svg>',
+    discord: '<svg viewBox="0 0 24 24"><path d="M20.3 4.4A19.8 19.8 0 0 0 15.4 3l-.6 1.3a18.3 18.3 0 0 0-5.6 0L8.6 3a19.8 19.8 0 0 0-4.9 1.4C.6 9.1-.2 13.7.2 18.2a20 20 0 0 0 6 3l1.3-2.1a13 13 0 0 1-2-.9l.5-.4a14.2 14.2 0 0 0 12 0l.5.4a13 13 0 0 1-2 .9l1.3 2.1a20 20 0 0 0 6-3c.5-5.2-.8-9.7-3.5-13.8zM8.5 15.3c-1.2 0-2.1-1.1-2.1-2.4s.9-2.4 2.1-2.4 2.1 1.1 2.1 2.4-.9 2.4-2.1 2.4zm7 0c-1.2 0-2.1-1.1-2.1-2.4s.9-2.4 2.1-2.4 2.1 1.1 2.1 2.4-.9 2.4-2.1 2.4z"/></svg>',
+    youtube: '<svg viewBox="0 0 24 24"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z"/></svg>',
+    spotify: '<svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm4.6 14.4a.8.8 0 0 1-1.1.3c-3-1.8-6.7-2.2-11.1-1.2a.8.8 0 1 1-.3-1.5c4.8-1.1 9-.6 12.2 1.4.4.2.5.7.3 1zm1.2-2.7a1 1 0 0 1-1.3.3c-3.4-2.1-8.5-2.7-12.5-1.5a1 1 0 1 1-.6-1.9c4.6-1.4 10.3-.7 14.1 1.7.5.3.6.9.3 1.4zm.1-2.8C13.9 8.5 7.3 8.3 3.5 9.4a1.2 1.2 0 1 1-.7-2.2c4.4-1.3 11.7-1.1 16.3 1.6a1.2 1.2 0 0 1-1.2 2.1z"/></svg>',
+    gamepad: '<svg viewBox="0 0 24 24"><path d="M21 6H3c-1.1 0-2 .9-2 2v8c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-10 7H8v3H6v-3H3v-2h3V8h2v3h3v2zm4.5 2a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm4-3a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z"/></svg>',
+    target: '<svg viewBox="0 0 24 24"><path d="M12 2v2.07A8.01 8.01 0 0 1 19.93 11H22v2h-2.07A8.01 8.01 0 0 1 13 19.93V22h-2v-2.07A8.01 8.01 0 0 1 4.07 13H2v-2h2.07A8.01 8.01 0 0 1 11 4.07V2h1zm0 4a6 6 0 1 0 0 12 6 6 0 0 0 0-12zm0 4a2 2 0 1 1 0 4 2 2 0 0 1 0-4z"/></svg>',
+    browser: '<svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm7.9 9h-3.1a15.3 15.3 0 0 0-1.4-5 8 8 0 0 1 4.5 5zM12 4c.8 1.2 1.5 3 1.9 5h-3.8c.4-2 1.1-3.8 1.9-5zM4.1 13h3.1c.2 1.8.7 3.6 1.4 5a8 8 0 0 1-4.5-5zm3.1-2H4.1a8 8 0 0 1 4.5-5c-.7 1.4-1.2 3.2-1.4 5zM12 20c-.8-1.2-1.5-3-1.9-5h3.8c-.4 2-1.1 3.8-1.9 5zm2.2-7H9.8a13.3 13.3 0 0 1 0-2h4.4a13.3 13.3 0 0 1 0 2zm1.2 5c.7-1.4 1.2-3.2 1.4-5h3.1a8 8 0 0 1-4.5 5z"/></svg>',
+    rec: '<svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 15a5 5 0 1 1 0-10 5 5 0 0 1 0 10z"/></svg>',
+    folder: '<svg viewBox="0 0 24 24"><path d="M10 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z"/></svg>',
+    terminal: '<svg viewBox="0 0 24 24"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm-12.6 11.4L6 14l2.6-2.6L6 8.8l1.4-1.4 4 4-4 4zm10.6.6h-6v-2h6v2z"/></svg>',
+    power: '<svg viewBox="0 0 24 24"><path d="M13 3h-2v10h2V3zm4.8 2.2l-1.4 1.4A6.96 6.96 0 0 1 19 12c0 3.87-3.13 7-7 7s-7-3.13-7-7c0-2.16.98-4.09 2.52-5.37L6.1 5.2A8.96 8.96 0 0 0 3 12a9 9 0 1 0 18 0c0-2.74-1.23-5.18-3.2-6.8z"/></svg>',
+    music: '<svg viewBox="0 0 24 24"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg>',
+    bell: '<svg viewBox="0 0 24 24"><path d="M12 22a2 2 0 0 0 2-2h-4a2 2 0 0 0 2 2zm6-6v-5c0-3.07-1.63-5.64-4.5-6.32V4a1.5 1.5 0 0 0-3 0v.68C7.64 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg>',
+    star: '<svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>',
+  };
+
+  function renderDeckButtons(buttons) {
+    if (!el.deckGrid) return;
+    const list = Array.isArray(buttons) && buttons.length ? buttons : [];
+    const sig = JSON.stringify(list);
+    if (sig === lastDeckSig) return;
+    lastDeckSig = sig;
+    el.deckGrid.innerHTML = "";
+    list.forEach((b) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "deck-btn";
+      btn.dataset.deckAction = b.action || "";
+      btn.dataset.deckValue = b.value || "";
+      btn.dataset.deckLabel = b.label || "AÇÃO";
+      const iconHtml = b.custom_icon
+        ? `<span class="deck-custom-icon" style="-webkit-mask-image:url('${b.custom_icon}');mask-image:url('${b.custom_icon}');"></span>`
+        : (DECK_ICONS[b.icon] || DECK_ICONS.bolt);
+      btn.innerHTML = `${iconHtml}<span>${b.label || "AÇÃO"}</span>`;
+      btn.addEventListener("pointerdown", (e) => {
+        if (!IS_PREVIEW) e.stopPropagation();
+      });
+      btn.addEventListener("click", (e) => {
+        if (IS_PREVIEW) return;
+        e.stopPropagation();
+        fetch("/api/deck/run", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: b.action, value: b.value || "" }),
+        }).catch(() => { });
+      });
+      el.deckGrid.appendChild(btn);
+    });
+  }
+
+  function isNightTime(startStr, endStr) {
+    const parseMin = (s, def) => {
+      const m = String(s || "").match(/^(\d{1,2}):(\d{2})$/);
+      return m ? parseInt(m[1], 10) * 60 + parseInt(m[2], 10) : def;
+    };
+    const start = parseMin(startStr, 23 * 60);
+    const end = parseMin(endStr, 7 * 60);
+    const now = new Date();
+    const cur = now.getHours() * 60 + now.getMinutes();
+    return start <= end ? (cur >= start && cur < end) : (cur >= start || cur < end);
+  }
+
+  function getActiveStudioBlocks(cfg) {
+    const pages = Array.isArray(cfg.studio_pages) ? cfg.studio_pages : [];
+    if (pages.length > 0) {
+      const idx = IS_PREVIEW
+        ? Math.max(0, Math.min(pages.length - 1, Number(cfg.active_page || 0)))
+        : Math.max(0, Math.min(pages.length - 1, localPageIdx));
+      return pages[idx].blocks || [];
+    }
+    return cfg.studio_blocks || [];
+  }
+
+  function renderPageSwitcher(cfg) {
+    if (!el.pageSwitcher) return;
+    const pages = Array.isArray(cfg.studio_pages) ? cfg.studio_pages : [];
+    if (!cfg.studio_mode || pages.length <= 1 || IS_PREVIEW) {
+      el.pageSwitcher.style.display = "none";
+      return;
+    }
+    localPageIdx = Math.max(0, Math.min(pages.length - 1, localPageIdx));
+    el.pageSwitcher.style.display = "flex";
+    el.pageSwitcher.innerHTML = "";
+    pages.forEach((pg, i) => {
+      const pill = document.createElement("button");
+      pill.type = "button";
+      pill.className = "page-pill" + (i === localPageIdx ? " active" : "");
+      pill.textContent = pg.name || `Tela ${i + 1}`;
+      pill.addEventListener("click", (e) => {
+        e.stopPropagation();
+        localPageIdx = i;
+        lastStudioSig = "";
+        renderStudioLayout(getActiveStudioBlocks(config));
+        renderPageSwitcher(config);
+      });
+      el.pageSwitcher.appendChild(pill);
+    });
+  }
+
+  function applyConfig(nextCfg, fromAutoProfile = false) {
+    if (!fromAutoProfile) {
+      baseConfigSnapshot = Object.assign({}, baseConfigSnapshot || {}, nextCfg || {});
+      if (activeAutoProfileId) return; // keep auto-profile overlay active while in game
+    }
     config = Object.assign({}, config, nextCfg || {});
     const baseStyle = config.theme || "cyberpunk";
     el.body.setAttribute("data-theme", baseStyle);
@@ -429,21 +594,83 @@
 
     // Background image or looping video + opacity + blur
     const bgUrl = config.bg_image || "";
-    const bgOp = String(Math.max(0, Math.min(100, Number(config.bg_opacity ?? 55))) / 100);
-    const bgBlur = `blur(${Math.max(0, Math.min(16, Number(config.bg_blur ?? 0)))}px)`;
+    const bgOpNum = Math.max(0, Math.min(100, Number(config.bg_opacity ?? 55))) / 100;
+    const bgOp = String(bgOpNum);
+    const blurPx = Math.max(0, Math.min(16, Number(config.bg_blur ?? 0)));
+    const bgBlur = blurPx > 0 ? `blur(${blurPx}px)` : "none";
     if (bgUrl && /\.(mp4|webm)(\?.*)?$/i.test(bgUrl)) {
+      el.body.classList.add("has-bg-video");
       el.bgLayer.style.backgroundImage = "none";
       el.bgLayer.style.opacity = "0";
+      if (el.bgVignette) {
+        const dim = Math.max(0, Math.min(0.95, 1 - bgOpNum));
+        el.bgVignette.style.background = `rgba(4, 6, 12, ${dim.toFixed(2)})`;
+      }
       if (el.bgVideo) {
+        el.bgVideo.muted = true;
+        el.bgVideo.defaultMuted = true;
+        el.bgVideo.loop = true;
+        el.bgVideo.playsInline = true;
+        el.bgVideo.style.display = "block";
+        el.bgVideo.style.opacity = "1";
+        el.bgVideo.style.filter = "none";
+        const reportVideoDebug = (evtName) => {
+          if (IS_PREVIEW || !activeWs || activeWs.readyState !== WebSocket.OPEN) return;
+          try {
+            activeWs.send(JSON.stringify({
+              type: "video_debug",
+              evt: evtName,
+              src: el.bgVideo.currentSrc || el.bgVideo.getAttribute("src"),
+              readyState: el.bgVideo.readyState,
+              networkState: el.bgVideo.networkState,
+              paused: el.bgVideo.paused,
+              currentTime: Number((el.bgVideo.currentTime || 0).toFixed(2)),
+              vw: el.bgVideo.videoWidth || 0,
+              vh: el.bgVideo.videoHeight || 0,
+              err: el.bgVideo.error ? el.bgVideo.error.code : 0,
+            }));
+          } catch (_e) { }
+        };
+        const tryPlayBg = () => {
+          el.bgVideo.muted = true;
+          const p = el.bgVideo.play();
+          if (p && p.then) {
+            p.then(() => reportVideoDebug("play_ok")).catch(() => {
+              reportVideoDebug("play_blocked");
+              if (!IS_PREVIEW && el.autoProfilePill) {
+                el.autoProfilePill.textContent = "▶ TOQUE PARA RODAR VÍDEO";
+                el.autoProfilePill.style.display = "block";
+                el.autoProfilePill.style.pointerEvents = "auto";
+                el.autoProfilePill.style.cursor = "pointer";
+                el.autoProfilePill.onclick = () => {
+                  el.bgVideo.muted = true;
+                  el.bgVideo.play().then(() => {
+                    el.autoProfilePill.style.display = "none";
+                    reportVideoDebug("tap_play_ok");
+                  }).catch(() => reportVideoDebug("tap_play_err"));
+                };
+              }
+            });
+          }
+        };
         if (el.bgVideo.getAttribute("src") !== bgUrl) {
           el.bgVideo.setAttribute("src", bgUrl);
+          el.bgVideo.oncanplay = tryPlayBg;
+          el.bgVideo.onerror = () => reportVideoDebug("error");
+          el.bgVideo.onplaying = () => {
+            reportVideoDebug("playing");
+            if (!activeAutoProfileId && el.autoProfilePill) {
+              el.autoProfilePill.style.display = "none";
+            }
+          };
+          el.bgVideo.load();
+          setTimeout(() => reportVideoDebug("timer_3s"), 3000);
         }
-        el.bgVideo.style.display = "block";
-        el.bgVideo.style.opacity = bgOp;
-        el.bgVideo.style.filter = bgBlur;
-        el.bgVideo.play().catch(() => { });
+        tryPlayBg();
       }
     } else if (bgUrl) {
+      el.body.classList.remove("has-bg-video");
+      if (el.bgVignette) el.bgVignette.style.background = "";
       if (el.bgVideo) {
         el.bgVideo.pause();
         el.bgVideo.style.display = "none";
@@ -452,6 +679,8 @@
       el.bgLayer.style.opacity = bgOp;
       el.bgLayer.style.filter = bgBlur;
     } else {
+      el.body.classList.remove("has-bg-video");
+      if (el.bgVignette) el.bgVignette.style.background = "";
       if (el.bgVideo) {
         el.bgVideo.pause();
         el.bgVideo.style.display = "none";
@@ -465,11 +694,14 @@
     el.body.classList.toggle("hide-disk", config.show_disk === false);
     el.body.classList.toggle("hide-fps", config.show_fps === false);
 
+    renderDeckButtons(config.deck_buttons);
+
     if (config.studio_mode) {
-      renderStudioLayout(config.studio_blocks);
+      renderStudioLayout(getActiveStudioBlocks(config));
     } else if (el.body.classList.contains("studio-mode")) {
       restoreClassicLayout();
     }
+    renderPageSwitcher(config);
 
     const titleInfo = THEME_TITLES[baseStyle] || THEME_TITLES.cyberpunk;
     el.brandTitle.textContent = (config.brand_title && config.brand_title.trim()) || titleInfo.title;
@@ -479,7 +711,10 @@
     el.gpuLabel.textContent = config.gpu_label || "GPU";
     el.ramLabel.textContent = config.ram_label || "RAM";
 
-    const brightness = Math.max(15, Math.min(100, Number(config.brightness ?? 100)));
+    let brightness = Math.max(15, Math.min(100, Number(config.brightness ?? 100)));
+    if (config.night_mode_enabled && isNightTime(config.night_start, config.night_end)) {
+      brightness = Math.max(15, Math.min(100, Number(config.night_brightness ?? 35)));
+    }
     el.brightnessMask.style.opacity = ((100 - brightness) / 100).toFixed(2);
 
     const rot = Number(config.rotation || 0);
@@ -508,6 +743,15 @@
     requestAnimationFrame(redrawAllCharts);
   }
 
+  function setGaugeText(numEl, pct) {
+    const text = String(pct);
+    numEl.textContent = text;
+    const center = numEl.parentElement;
+    if (center) {
+      center.dataset.digits = String(text.length);
+    }
+  }
+
   function renderMetrics(m) {
     if (!m) return;
 
@@ -519,7 +763,7 @@
     // CPU
     const cpu = m.cpu || {};
     const cpuPct = Math.round(cpu.usage ?? 0);
-    el.cpuUsage.textContent = cpuPct;
+    setGaugeText(el.cpuUsage, cpuPct);
     el.cpuLoadTxt.textContent = `${cpuPct}%`;
     el.cpuBar.style.width = `${Math.min(100, Math.max(0, cpuPct))}%`;
     setArc(el.cpuArc, cpuPct);
@@ -533,7 +777,7 @@
     // GPU
     const gpu = m.gpu || {};
     const gpuPct = Math.round(gpu.usage ?? 0);
-    el.gpuUsage.textContent = gpuPct;
+    setGaugeText(el.gpuUsage, gpuPct);
     el.gpuBar.style.width = `${Math.min(100, Math.max(0, gpuPct))}%`;
     setArc(el.gpuArc, gpuPct);
     el.gpuTemp.textContent = typeof gpu.temp === "number" ? `${Math.round(gpu.temp)}°C` : "--°C";
@@ -545,7 +789,7 @@
     // RAM
     const ram = m.ram || {};
     const ramPct = Math.round(ram.usage ?? 0);
-    el.ramUsage.textContent = ramPct;
+    setGaugeText(el.ramUsage, ramPct);
     el.ramBar.style.width = `${Math.min(100, Math.max(0, ramPct))}%`;
     setArc(el.ramArc, ramPct);
     el.ramUsed.textContent = ram.used_mb ? `${ram.used_mb}M` : "-- M";
@@ -566,7 +810,7 @@
     const visibleDisks = allDisks.filter((d) => selected.includes(d.id));
     const renderList = visibleDisks.length > 0 ? visibleDisks : allDisks.slice(0, 1);
 
-    el.diskList.innerHTML = renderList
+    const diskHtml = renderList
       .map((d) => {
         const pct = Math.min(100, Math.max(0, Math.round(d.usage ?? 0)));
         const usedG = Math.round(d.used_gb ?? 0);
@@ -585,6 +829,10 @@
         `;
       })
       .join("");
+    if (el.diskList._lastHtml !== diskHtml) {
+      el.diskList._lastHtml = diskHtml;
+      el.diskList.innerHTML = diskHtml;
+    }
 
     // FPS & Frametime (RTSS / HWiNFO)
     const fps = m.fps || {};
@@ -624,7 +872,14 @@
       });
     }
 
-    // Now Playing (Windows SMTC + Album Art Thumbnail)
+    // Now Playing (Windows SMTC + Album Art Thumbnail + Timeline + Volume %)
+    const fmtSec = (s) => {
+      const n = Math.max(0, Math.floor(Number(s) || 0));
+      const mm = Math.floor(n / 60);
+      const ss = n % 60;
+      return `${mm}:${ss < 10 ? "0" : ""}${ss}`;
+    };
+
     if (m.media && el.mediaTrack) {
       if (m.media.active) {
         if (el.mediaStatus) {
@@ -644,6 +899,18 @@
             el.mediaThumb.style.display = "none";
           }
         }
+        if (el.mediaProgressWrap) {
+          const dur = Number(m.media.duration_sec || 0);
+          const pos = Number(m.media.position_sec || 0);
+          if (dur > 0) {
+            el.mediaProgressWrap.style.display = "flex";
+            el.mediaTimeCur.textContent = fmtSec(pos);
+            el.mediaTimeDur.textContent = fmtSec(dur);
+            el.mediaProgressFill.style.width = `${Math.min(100, Math.max(0, (pos / dur) * 100)).toFixed(1)}%`;
+          } else {
+            el.mediaProgressWrap.style.display = "none";
+          }
+        }
       } else {
         if (el.mediaStatus) el.mediaStatus.textContent = "♫ ÁUDIO // MÍDIA";
         el.mediaTrack.textContent = "Nada reproduzindo";
@@ -652,7 +919,120 @@
           lastThumbKey = "";
           el.mediaThumb.style.display = "none";
         }
+        if (el.mediaProgressWrap) el.mediaProgressWrap.style.display = "none";
       }
+
+      // Live Windows Master Volume % + Mute + Mic Mute status
+      if (typeof m.media.volume === "number") {
+        if (el.volPct) el.volPct.textContent = m.media.muted ? "MUTE" : `${m.media.volume}%`;
+        if (el.volSlider && !isDraggingVol) el.volSlider.value = String(m.media.volume);
+      }
+      if (el.btnVolMute) {
+        el.btnVolMute.classList.toggle("muted-active", Boolean(m.media.muted));
+      }
+      if (el.deckGrid) {
+        const micMuted = Boolean(m.media.mic_muted);
+        el.deckGrid.querySelectorAll('[data-deck-action="mic_mute"]').forEach((btn) => {
+          btn.classList.toggle("deck-alert", micMuted);
+          const lbl = btn.querySelector("span");
+          if (lbl) lbl.textContent = micMuted ? "MIC OFF" : (btn.dataset.deckLabel || "MIC");
+        });
+      }
+    }
+
+    // Top Processes (CPU / RAM)
+    if (m.top_processes && el.procsList) {
+      const rows = procsMode === "ram" ? (m.top_processes.by_ram || []) : (m.top_processes.by_cpu || []);
+      el.procsList.innerHTML = rows
+        .slice(0, 4)
+        .map((p) => {
+          const val = procsMode === "ram"
+            ? (p.ram_mb >= 1024 ? `${(p.ram_mb / 1024).toFixed(1)} GB` : `${p.ram_mb} MB`)
+            : `${Number(p.cpu || 0).toFixed(1)}%`;
+          return `<div class="proc-row"><span class="proc-name">${p.name}</span><span class="proc-val">${val}</span></div>`;
+        })
+        .join("");
+    }
+
+    // Power (Watts) & Fans (RPM)
+    if (m.power_fans && el.pfTotal) {
+      const pf = m.power_fans;
+      el.pfTotal.textContent = typeof pf.total_w === "number" ? `${Math.round(pf.total_w)} W` : "-- W";
+      if (el.pfCpuW) el.pfCpuW.textContent = typeof pf.cpu_w === "number" ? `${Math.round(pf.cpu_w)} W` : "-- W";
+      if (el.pfGpuW) el.pfGpuW.textContent = typeof pf.gpu_w === "number" ? `${Math.round(pf.gpu_w)} W` : "-- W";
+      if (el.pfFansList) {
+        const fans = Array.isArray(pf.fans) ? pf.fans : [];
+        el.pfFansList.innerHTML = fans.length
+          ? fans.map((f) => `<span class="pf-fan-item">${f.label}<strong>${f.rpm} RPM</strong></span>`).join("")
+          : `<span class="pf-fan-item">Sem sensores RPM (ative HWiNFO)</span>`;
+      }
+    }
+
+    // Thermal Overheat Visual Alert
+    if (config.alert_enabled !== false) {
+      const cpuLim = Number(config.alert_cpu_temp ?? 85);
+      const gpuLim = Number(config.alert_gpu_temp ?? 82);
+      const alerts = [];
+      if (typeof cpu.temp === "number" && cpu.temp >= cpuLim) alerts.push(`CPU ${Math.round(cpu.temp)}°C`);
+      if (typeof gpu.temp === "number" && gpu.temp >= gpuLim) alerts.push(`GPU ${Math.round(gpu.temp)}°C`);
+      const isHot = alerts.length > 0;
+      el.body.classList.toggle("thermal-overheat", isHot);
+      if (el.thermalAlert) {
+        el.thermalAlert.style.display = isHot ? "block" : "none";
+        if (isHot) el.thermalAlert.textContent = `⚠ ALERTA TÉRMICO: ${alerts.join(" • ")}`;
+      }
+    } else {
+      el.body.classList.remove("thermal-overheat");
+      if (el.thermalAlert) el.thermalAlert.style.display = "none";
+    }
+
+    // Auto-Profile by running game (non-destructive overlay on Echo Show)
+    if (!IS_PREVIEW && Array.isArray(config.auto_profiles) && config.auto_profiles.length > 0 && baseConfigSnapshot) {
+      const curApp = fpsActive && fps.app ? String(fps.app).trim().toLowerCase() : "";
+      const matched = curApp
+        ? config.auto_profiles.find((r) => r.app && curApp.includes(String(r.app).trim().toLowerCase()))
+        : null;
+      if (matched) {
+        const ruleKey = `${matched.app}|${matched.preset_id}|${matched.layout_id || ""}`;
+        if (activeAutoProfileId !== ruleKey) {
+          activeAutoProfileId = ruleKey;
+          const overlay = Object.assign({}, baseConfigSnapshot);
+          const themePreset = allThemesCache.find((t) => t.id === matched.preset_id);
+          if (themePreset) {
+            overlay.theme = themePreset.theme;
+            overlay.brand_title = themePreset.brand_title;
+            overlay.accent_color = themePreset.accent_color;
+            overlay.secondary_color = themePreset.secondary_color;
+            overlay.bg_color = themePreset.bg_color;
+            overlay.bg_image = themePreset.bg_image;
+            overlay.bg_opacity = themePreset.bg_opacity;
+          }
+          if (matched.layout_id && Array.isArray(baseConfigSnapshot.saved_layouts)) {
+            const lay = baseConfigSnapshot.saved_layouts.find((l) => l.id === matched.layout_id);
+            if (lay && Array.isArray(lay.blocks)) {
+              overlay.studio_mode = true;
+              overlay.studio_blocks = lay.blocks;
+            }
+          }
+          applyConfig(overlay, true);
+          if (el.autoProfilePill) {
+            el.autoProfilePill.textContent = `🎮 AUTO: ${fps.app}`;
+            el.autoProfilePill.style.display = "block";
+          }
+        }
+      } else if (activeAutoProfileId) {
+        activeAutoProfileId = null;
+        if (el.autoProfilePill) el.autoProfilePill.style.display = "none";
+        applyConfig(baseConfigSnapshot, true);
+      }
+    }
+
+    // Night Mode Auto-Dim check
+    if (config.night_mode_enabled) {
+      const b = isNightTime(config.night_start, config.night_end)
+        ? Math.max(15, Math.min(100, Number(config.night_brightness ?? 35)))
+        : Math.max(15, Math.min(100, Number(config.brightness ?? 100)));
+      el.brightnessMask.style.opacity = ((100 - b) / 100).toFixed(2);
     }
 
     // Network
@@ -719,13 +1099,23 @@
     }
   });
 
-  // Keep trying to arm KeepAwake on any tap until Silk confirms media playback
+  // Keep trying to arm KeepAwake & resume muted background videos on any tap in Silk
   ["pointerdown", "touchstart", "click"].forEach((ev) => {
     document.addEventListener(ev, async () => {
       if (config.keep_awake && window.KeepAwake && !window.KeepAwake.isEnabled()) {
         await window.KeepAwake.enable();
         updateKeepAwakeBtn();
       }
+      if (el.bgVideo && el.bgVideo.style.display !== "none" && el.bgVideo.paused) {
+        el.bgVideo.muted = true;
+        el.bgVideo.play().catch(() => { });
+      }
+      document.querySelectorAll(".avatar-block-inner video").forEach((v) => {
+        if (v.paused) {
+          v.muted = true;
+          v.play().catch(() => { });
+        }
+      });
     });
   });
 
@@ -801,7 +1191,79 @@
     });
   });
 
+  // Touch Volume Slider
+  if (el.volSlider) {
+    let volTimer = null;
+    el.volSlider.addEventListener("pointerdown", (e) => {
+      if (!IS_PREVIEW) {
+        isDraggingVol = true;
+        e.stopPropagation();
+      }
+    });
+    el.volSlider.addEventListener("input", (e) => {
+      if (IS_PREVIEW) return;
+      e.stopPropagation();
+      const val = Number(el.volSlider.value);
+      if (el.volPct) el.volPct.textContent = `${val}%`;
+      clearTimeout(volTimer);
+      volTimer = setTimeout(() => {
+        fetch(`/api/media/volume/${val}`, { method: "POST" }).catch(() => { });
+      }, 60);
+    });
+    ["pointerup", "pointercancel", "change"].forEach((ev) => {
+      el.volSlider.addEventListener(ev, () => {
+        setTimeout(() => { isDraggingVol = false; }, 250);
+      });
+    });
+  }
+
+  // Top Processes CPU <-> RAM toggle
+  if (el.btnProcsMode) {
+    el.btnProcsMode.addEventListener("pointerdown", (e) => {
+      if (!IS_PREVIEW) e.stopPropagation();
+    });
+    el.btnProcsMode.addEventListener("click", (e) => {
+      if (IS_PREVIEW) return;
+      e.stopPropagation();
+      procsMode = procsMode === "cpu" ? "ram" : "cpu";
+      el.btnProcsMode.textContent = procsMode.toUpperCase();
+    });
+  }
+
+  // Horizontal Swipe Gesture for Multi-Page Studio Mode on Echo Show
+  if (!IS_PREVIEW) {
+    let touchStartX = 0;
+    let touchStartY = 0;
+    document.addEventListener("touchstart", (e) => {
+      if (e.touches && e.touches.length === 1) {
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+      }
+    }, { passive: true });
+    document.addEventListener("touchend", (e) => {
+      const pages = Array.isArray(config.studio_pages) ? config.studio_pages : [];
+      if (!config.studio_mode || pages.length <= 1 || !e.changedTouches || !e.changedTouches.length) return;
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      const dy = e.changedTouches[0].clientY - touchStartY;
+      if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+        localPageIdx = dx < 0
+          ? (localPageIdx + 1) % pages.length
+          : (localPageIdx - 1 + pages.length) % pages.length;
+        lastStudioSig = "";
+        renderStudioLayout(getActiveStudioBlocks(config));
+        renderPageSwitcher(config);
+      }
+    }, { passive: true });
+  }
+
+  // Load theme catalog once for Auto-Profile by Game
+  fetch("/api/themes", { cache: "no-store" })
+    .then((r) => r.json())
+    .then((list) => { if (Array.isArray(list)) allThemesCache = list; })
+    .catch(() => { });
+
   if (IS_PREVIEW) {
+    el.body.classList.add("is-preview");
     document.querySelector(".touch-actions").style.display = "none";
   }
 
