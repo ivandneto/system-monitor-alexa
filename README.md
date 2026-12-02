@@ -51,7 +51,7 @@
 
 ### Opção 2 — Rodando pelo código-fonte (Python 3.11+)
 ```bash
-git clone https://github.com/SEU_USUARIO/system-monitor-alexa.git
+git clone https://github.com/ivandneto/system-monitor-alexa.git
 cd system-monitor-alexa
 ```
 * **No Windows:** basta dar duplo clique em **`start.bat`** (cria o `.venv`, instala tudo e abre na bandeja automaticamente).
