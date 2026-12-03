@@ -6,7 +6,7 @@
 
 **Transforme qualquer Amazon Echo Show (5, 8, 10, 11, 15, 21), tablet ou celular em um painel de telemetria gamer, controle de mídia e Mini Stream Deck em tempo real via rede local (LAN) — sem nuvem, sem assinatura e com latência mínima.**
 
-[![Versão](https://img.shields.io/badge/Vers%C3%A3o-v2.1.0-fcee0a?style=for-the-badge)](https://github.com/ivandneto/system-monitor-alexa/releases)
+[![Versão](https://img.shields.io/badge/Vers%C3%A3o-v2.1.1-fcee0a?style=for-the-badge)](https://github.com/ivandneto/system-monitor-alexa/releases)
 [![Python](https://img.shields.io/badge/Python-3.11+-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-WebSocket-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
 [![Platform](https://img.shields.io/badge/Windows%20(Completo)%20%7C%20Linux%20%7C%20macOS-00f0ff?style=for-the-badge)](#-compatibilidade-por-sistema)
