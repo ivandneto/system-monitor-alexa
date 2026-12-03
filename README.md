@@ -6,7 +6,7 @@
 
 **Transforme qualquer Amazon Echo Show (5, 8, 10, 11, 15, 21), tablet ou celular em um painel de telemetria gamer, controle de mídia e Mini Stream Deck em tempo real via rede local (LAN) — sem nuvem, sem assinatura e com latência mínima.**
 
-[![Versão](https://img.shields.io/badge/Vers%C3%A3o-v2.0.0-fcee0a?style=for-the-badge)](https://github.com/ivandneto/system-monitor-alexa/releases)
+[![Versão](https://img.shields.io/badge/Vers%C3%A3o-v2.1.0-fcee0a?style=for-the-badge)](https://github.com/ivandneto/system-monitor-alexa/releases)
 [![Python](https://img.shields.io/badge/Python-3.11+-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-WebSocket-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
 [![Platform](https://img.shields.io/badge/Windows%20(Completo)%20%7C%20Linux%20%7C%20macOS-00f0ff?style=for-the-badge)](#-compatibilidade-por-sistema)
@@ -39,7 +39,7 @@
 
 ---
 
-## 🚀 Novidades da v2.0.0 & Recursos Completos
+## 🚀 Novidades da v2.1.0 & Recursos Completos
 
 ### 🎮 Telemetria Gamer & Hardware em Tempo Real
 - **100% Local (LAN) via WebSocket:** conecta direto no IP do seu PC (`10–50 ms` de latência), sem depender de servidores externos.
@@ -65,8 +65,10 @@
   - **Reprodução (`⏮ ⏯ ⏭`):** controle direto no player real (sem conflito com o Keep Awake), empilha na vertical ou deita na horizontal automaticamente ao redimensionar.
   - **Volume (`🔇 🔉 🔊` + Slider Touch + `%`):** exibe o volume real do Windows em tempo real e permite arrastar o dedo na barra para ajustar o volume.
 
-### 🧩 Modo Estúdio, Múltiplas Telas & Automação Inteligente
+### 🧩 Modo Estúdio Pro, Mini-Blocos Modulares & Automação Inteligente
 - **Modo Estúdio Livre (Arrastar & Redimensionar):** posicione cada bloco como quiser; os widgets se adaptam sozinhos (horizontal ↔ vertical) usando **CSS Container Queries**.
+- **Mini-Blocos Modulares (CPU / GPU / RAM Separados):** adicione peças individuais de **CPU Uso %, CPU Temp, CPU Clock, GPU Uso %, GPU Temp, GPU VRAM, GPU Clock, GPU Watts, RAM % e RAM GB** em 4 estilos visuais (**Anel Circular**, **Número Grande**, **Gráfico ao Vivo** ou **Barra Horizontal/Vertical automática**).
+- **Inspector de Propriedades por Bloco (`⚙ Inspector`):** clique em qualquer bloco no Preview para customizar individualmente **cor principal/secundária**, **opacidade do fundo**, **tamanho do texto**, **modo flutuante sem borda** e **ligar/desligar elementos internos** dos cards completos de CPU, GPU e RAM (*Cabeçalho, Anel, Temp/Hero, Clock/Stats, Gráfico e Barra*).
 - **Múltiplas Telas com Swipe Touch:** crie quantas páginas quiser (ex.: *Gaming*, *Mídia & Stream Deck*, *Sensores*) e alterne deslizando o dedo na Echo Show!
 - **Perfis de Layout Salvos:** salve presets do Modo Estúdio (ex.: *Layout Tarkov*, *Layout Trabalho*) e troque em 1 clique.
 - **Auto-Profile por Jogo (RTSS):** troque automaticamente de tema (e layout) quando abrir um jogo específico e volte ao tema normal quando fechar!
