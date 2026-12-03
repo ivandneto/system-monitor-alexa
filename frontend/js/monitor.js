@@ -6,6 +6,8 @@
     cpu: Array(HISTORY_LEN).fill(0),
     gpu: Array(HISTORY_LEN).fill(0),
     ram: Array(HISTORY_LEN).fill(0),
+    cpu_temp: Array(HISTORY_LEN).fill(0),
+    gpu_temp: Array(HISTORY_LEN).fill(0),
     frametime: Array(HISTORY_LEN).fill(0),
   };
 
@@ -132,7 +134,41 @@
   let baseConfigSnapshot = null;
   let activeAutoProfileId = null;
   let lastDeckSig = "";
+  let selectedStudioBlockId = null;
   const customSensorValEls = new Map();
+  const miniWidgetEls = new Map();
+
+  const MINI_METRIC_META = {
+    cpu_usage: { label: "CPU", unit: "%", max: 100, hist: "cpu" },
+    cpu_temp: { label: "CPU TEMP", unit: "°C", max: 100, hist: "cpu_temp" },
+    cpu_freq: { label: "CPU CLOCK", unit: "GHz", max: 6, hist: null },
+    gpu_usage: { label: "GPU", unit: "%", max: 100, hist: "gpu" },
+    gpu_temp: { label: "GPU TEMP", unit: "°C", max: 100, hist: "gpu_temp" },
+    gpu_vram: { label: "GPU VRAM", unit: "GB", max: 100, hist: null },
+    gpu_clock: { label: "GPU CLOCK", unit: "MHz", max: 3000, hist: null },
+    gpu_power: { label: "GPU WATTS", unit: "W", max: 450, hist: null },
+    ram_usage: { label: "RAM", unit: "%", max: 100, hist: "ram" },
+    ram_gb: { label: "RAM USO", unit: "GB", max: 100, hist: "ram" },
+  };
+
+  function applyBlockProps(wrap, blk) {
+    const p = (blk && blk.props) || {};
+    if (p.accent) wrap.style.setProperty("--accent", p.accent);
+    if (p.secondary) wrap.style.setProperty("--secondary", p.secondary);
+    if (p.bg_opacity !== undefined && p.bg_opacity !== "" && p.bg_opacity !== null) {
+      wrap.style.setProperty("--card-alpha", (Math.max(0, Math.min(95, Number(p.bg_opacity))) / 100).toFixed(2));
+    }
+    if (p.font_scale) {
+      wrap.style.setProperty("--font-scale", (Math.max(70, Math.min(160, Number(p.font_scale))) / 100).toFixed(2));
+    }
+    wrap.classList.toggle("blk-no-border", Boolean(p.no_border));
+    wrap.classList.toggle("blk-hide-head", Boolean(p.hide_head));
+    wrap.classList.toggle("blk-hide-gauge", Boolean(p.hide_gauge));
+    wrap.classList.toggle("blk-hide-hero", Boolean(p.hide_hero));
+    wrap.classList.toggle("blk-hide-mini", Boolean(p.hide_mini));
+    wrap.classList.toggle("blk-hide-chart", Boolean(p.hide_chart));
+    wrap.classList.toggle("blk-hide-bar", Boolean(p.hide_bar));
+  }
 
   const BUILTIN_WIDGET_MAP = {
     clock: () => el.hudHeader,
@@ -182,6 +218,7 @@
     });
     el.studioCanvas.innerHTML = "";
     customSensorValEls.clear();
+    miniWidgetEls.clear();
     lastStudioSig = "";
   }
 
@@ -206,10 +243,70 @@
       wrap.style.top = `${blk.y}%`;
       wrap.style.width = `${blk.w}%`;
       wrap.style.height = `${blk.h}%`;
+      applyBlockProps(wrap, blk);
+      if (IS_PREVIEW && blk.id === selectedStudioBlockId) {
+        wrap.classList.add("studio-selected");
+      }
 
       if (BUILTIN_WIDGET_MAP[blk.type]) {
         const node = BUILTIN_WIDGET_MAP[blk.type]();
         if (node) wrap.appendChild(node);
+      } else if (blk.type === "widget") {
+        const meta = MINI_METRIC_META[blk.metric] || MINI_METRIC_META.cpu_usage;
+        const style = blk.style || "value";
+        const label = ((blk.props && blk.props.title) || blk.label || meta.label).trim();
+        const card = document.createElement("div");
+        card.className = `metric-card mini-widget mw-${style}`;
+        if (style === "gauge") {
+          card.innerHTML = `
+            <div class="mw-ring-wrap">
+              <svg class="gauge-svg" viewBox="0 0 120 120">
+                <circle class="gauge-bg" cx="60" cy="60" r="48" />
+                <circle class="gauge-arc mw-arc" cx="60" cy="60" r="48" />
+              </svg>
+              <div class="mw-ring-center">
+                <span class="mw-ring-val mw-val">--</span>
+                <span class="mw-ring-sub">${label}</span>
+              </div>
+            </div>
+          `;
+        } else if (style === "chart") {
+          card.innerHTML = `
+            <div class="mw-chart-head">
+              <span class="mw-label">${label}</span>
+              <span class="mw-chart-val mw-val">--</span>
+            </div>
+            <div class="mw-chart-canvas-wrap">
+              <canvas class="spark-canvas mw-canvas"></canvas>
+            </div>
+          `;
+        } else if (style === "bar") {
+          card.innerHTML = `
+            <div class="mw-bar-head">
+              <span class="mw-label">${label}</span>
+              <span class="mw-bar-val mw-val">--</span>
+            </div>
+            <div class="mw-bar-track">
+              <div class="mw-bar-fill mw-fill"></div>
+            </div>
+          `;
+        } else {
+          card.innerHTML = `
+            <span class="mw-label">${label}</span>
+            <div class="mw-hero-num"><span class="mw-val">--</span><span class="mw-hero-unit mw-unit">${meta.unit}</span></div>
+          `;
+        }
+        miniWidgetEls.set(blk.id, {
+          blk,
+          meta,
+          style,
+          valEl: card.querySelector(".mw-val"),
+          unitEl: card.querySelector(".mw-unit"),
+          arcEl: card.querySelector(".mw-arc"),
+          fillEl: card.querySelector(".mw-fill"),
+          canvasEl: card.querySelector(".mw-canvas"),
+        });
+        wrap.appendChild(card);
       } else if (blk.type === "hwinfo") {
         const card = document.createElement("div");
         card.className = "metric-card custom-sensor-card";
@@ -293,10 +390,14 @@
         handle.className = "studio-resize-handle";
         wrap.appendChild(handle);
 
-        // Drag to move or resize
+        // Drag to move or resize (+ select for Inspector)
         wrap.addEventListener("pointerdown", (e) => {
           if (e.target === del) return;
           e.preventDefault();
+          selectedStudioBlockId = blk.id;
+          el.studioCanvas.querySelectorAll(".studio-block.studio-selected").forEach((n) => n.classList.remove("studio-selected"));
+          wrap.classList.add("studio-selected");
+          window.parent.postMessage({ type: "studio_block_selected", blockId: blk.id }, "*");
           const isResize = e.target === handle;
           const canvasRect = el.studioCanvas.getBoundingClientRect();
           const startX = e.clientX;
@@ -466,6 +567,14 @@
     drawSparkline(el.chartRam, history.ram, accent, 100);
     const maxFt = Math.max(25, ...history.frametime) * 1.15;
     drawSparkline(el.chartFrametime, history.frametime, secondary, maxFt);
+    miniWidgetEls.forEach((info) => {
+      if (info.style === "chart" && info.canvasEl) {
+        const hKey = info.meta.hist || "cpu";
+        const series = history[hKey] || history.cpu;
+        const clr = (info.blk.props && info.blk.props.accent) || accent;
+        drawSparkline(info.canvasEl, series, clr, info.meta.max || 100);
+      }
+    });
   }
 
   const DECK_ICONS = {
@@ -1052,8 +1161,51 @@
     if (history.gpu.length > HISTORY_LEN) history.gpu.shift();
     history.ram.push(ramPct);
     if (history.ram.length > HISTORY_LEN) history.ram.shift();
+    history.cpu_temp.push(typeof cpu.temp === "number" ? cpu.temp : 0);
+    if (history.cpu_temp.length > HISTORY_LEN) history.cpu_temp.shift();
+    history.gpu_temp.push(typeof gpu.temp === "number" ? gpu.temp : 0);
+    if (history.gpu_temp.length > HISTORY_LEN) history.gpu_temp.shift();
     history.frametime.push(fpsActive ? Number(fps.frametime_ms ?? 0) : 0);
     if (history.frametime.length > HISTORY_LEN) history.frametime.shift();
+
+    // Update Modular Mini-Widgets (CPU / GPU / RAM individual pieces)
+    if (miniWidgetEls.size > 0) {
+      const vramUsedGb = gpu.vram_used_mb ? (gpu.vram_used_mb / 1024) : 0;
+      const vramTotGb = gpu.vram_total_mb ? (gpu.vram_total_mb / 1024) : 0;
+      const vramPct = vramTotGb > 0 ? Math.round((vramUsedGb / vramTotGb) * 100) : 0;
+      const metricMap = {
+        cpu_usage: { disp: `${cpuPct}`, unit: "%", pct: cpuPct },
+        cpu_temp: { disp: typeof cpu.temp === "number" ? `${Math.round(cpu.temp)}` : "--", unit: "°C", pct: typeof cpu.temp === "number" ? Math.min(100, cpu.temp) : 0 },
+        cpu_freq: { disp: typeof cpu.freq_ghz === "number" ? cpu.freq_ghz.toFixed(1) : "--", unit: "GHz", pct: typeof cpu.freq_ghz === "number" ? Math.min(100, (cpu.freq_ghz / 5.5) * 100) : 0 },
+        gpu_usage: { disp: `${gpuPct}`, unit: "%", pct: gpuPct },
+        gpu_temp: { disp: typeof gpu.temp === "number" ? `${Math.round(gpu.temp)}` : "--", unit: "°C", pct: typeof gpu.temp === "number" ? Math.min(100, gpu.temp) : 0 },
+        gpu_vram: { disp: vramUsedGb ? vramUsedGb.toFixed(1) : "--", unit: "GB", pct: vramPct },
+        gpu_clock: { disp: gpu.clock_mhz ? `${gpu.clock_mhz}` : "--", unit: "MHz", pct: gpu.clock_mhz ? Math.min(100, (gpu.clock_mhz / 2800) * 100) : 0 },
+        gpu_power: { disp: typeof gpu.power_w === "number" ? `${Math.round(gpu.power_w)}` : "--", unit: "W", pct: typeof gpu.power_w === "number" ? Math.min(100, (gpu.power_w / 300) * 100) : 0 },
+        ram_usage: { disp: `${ramPct}`, unit: "%", pct: ramPct },
+        ram_gb: { disp: typeof ram.used_gb === "number" ? ram.used_gb.toFixed(1) : "--", unit: "GB", pct: ramPct },
+      };
+
+      miniWidgetEls.forEach((info) => {
+        const mv = metricMap[info.blk.metric] || metricMap.cpu_usage;
+        if (info.style === "gauge") {
+          if (info.valEl) info.valEl.textContent = `${mv.disp}${mv.unit}`;
+          if (info.arcEl) setArc(info.arcEl, mv.pct);
+        } else if (info.style === "bar") {
+          if (info.valEl) info.valEl.textContent = `${mv.disp}${mv.unit}`;
+          if (info.fillEl) {
+            const p = Math.min(100, Math.max(0, Math.round(mv.pct)));
+            info.fillEl.style.width = `${p}%`;
+            info.fillEl.style.setProperty("--bar-pct", `${p}%`);
+          }
+        } else if (info.style === "chart") {
+          if (info.valEl) info.valEl.textContent = `${mv.disp}${mv.unit}`;
+        } else {
+          if (info.valEl) info.valEl.textContent = mv.disp;
+          if (info.unitEl) info.unitEl.textContent = mv.unit;
+        }
+      });
+    }
 
     if (el.ftMin && el.ftMax) {
       const validFt = history.frametime.filter((v) => v > 0);

@@ -99,6 +99,33 @@
     cafePixInput: document.getElementById("cafe-pix-input"),
     cafeCopyBtn: document.getElementById("cafe-copy-btn"),
 
+    mwMetricSelect: document.getElementById("mw-metric-select"),
+    mwStyleSelect: document.getElementById("mw-style-select"),
+    btnAddMiniWidget: document.getElementById("btn-add-miniwidget"),
+
+    inspBlkName: document.getElementById("insp-blk-name"),
+    inspEmptyHint: document.getElementById("insp-empty-hint"),
+    inspControls: document.getElementById("insp-controls"),
+    inspUseAccent: document.getElementById("insp-use-accent"),
+    inspAccent: document.getElementById("insp-accent"),
+    inspUseSecondary: document.getElementById("insp-use-secondary"),
+    inspSecondary: document.getElementById("insp-secondary"),
+    inspOpacity: document.getElementById("insp-opacity"),
+    inspOpacityVal: document.getElementById("insp-opacity-val"),
+    inspFont: document.getElementById("insp-font"),
+    inspFontVal: document.getElementById("insp-font-val"),
+    inspTitleWrap: document.getElementById("insp-title-wrap"),
+    inspTitle: document.getElementById("insp-title"),
+    inspNoBorder: document.getElementById("insp-no-border"),
+    inspCardParts: document.getElementById("insp-card-parts"),
+    inspShowHead: document.getElementById("insp-show-head"),
+    inspShowGauge: document.getElementById("insp-show-gauge"),
+    inspShowHero: document.getElementById("insp-show-hero"),
+    inspShowMini: document.getElementById("insp-show-mini"),
+    inspShowChart: document.getElementById("insp-show-chart"),
+    inspShowBar: document.getElementById("insp-show-bar"),
+    btnInspReset: document.getElementById("btn-insp-reset"),
+
     deviceSwitcher: document.getElementById("device-switcher"),
     btnEchoReal: document.getElementById("btn-echo-real"),
     previewStage: document.getElementById("preview-stage"),
@@ -689,13 +716,190 @@
     showToast("Layout do Estúdio resetado!");
   });
 
-  // Sync drag/resize edits coming from the live preview iframe
+  // Sync drag/resize & selection edits coming from the live preview iframe
+  let selectedBlockId = null;
+
+  function findSelectedBlock() {
+    if (!selectedBlockId) return null;
+    const blocks = ensureStudioBlocks();
+    return blocks.find((b) => b.id === selectedBlockId) || null;
+  }
+
+  function renderBlockInspector() {
+    if (!els.inspControls) return;
+    const blk = findSelectedBlock();
+    if (!blk) {
+      if (els.inspBlkName) els.inspBlkName.textContent = "Nenhum selecionado";
+      if (els.inspEmptyHint) els.inspEmptyHint.style.display = "block";
+      els.inspControls.style.display = "none";
+      return;
+    }
+    const p = blk.props || {};
+    const labelMap = {
+      cpu: "Card CPU", gpu: "Card GPU", ram: "Card RAM",
+      fps: "Barra FPS", frametime: "Frametime", disk: "Discos", net: "Rede",
+      clock: "Topo / Relógio", nowplaying: "Tocando Agora", media: "Tocando Agora",
+      playback: "Reprodução", volume: "Volume", deck: "Stream Deck",
+      procs: "Top Processos", powerfans: "Energia & Fans",
+      widget: `Mini: ${blk.label || blk.metric || "Widget"}`,
+      hwinfo: `HWiNFO: ${blk.label || "Sensor"}`,
+      avatar: "Avatar / Vídeo",
+    };
+    if (els.inspBlkName) els.inspBlkName.textContent = labelMap[blk.type] || blk.type;
+    if (els.inspEmptyHint) els.inspEmptyHint.style.display = "none";
+    els.inspControls.style.display = "flex";
+
+    els.inspUseAccent.checked = Boolean(p.accent);
+    els.inspAccent.value = p.accent || currentConfig.accent_color || "#00f0ff";
+    els.inspUseSecondary.checked = Boolean(p.secondary);
+    els.inspSecondary.value = p.secondary || currentConfig.secondary_color || "#fcee0a";
+
+    const hasOp = p.bg_opacity !== undefined && p.bg_opacity !== "" && p.bg_opacity !== null;
+    els.inspOpacity.value = String(hasOp ? p.bg_opacity : (currentConfig.card_opacity ?? 35));
+    els.inspOpacityVal.textContent = hasOp ? `${p.bg_opacity}%` : "Tema";
+
+    const hasFont = Boolean(p.font_scale);
+    els.inspFont.value = String(hasFont ? p.font_scale : (currentConfig.font_scale ?? 100));
+    els.inspFontVal.textContent = hasFont ? `${p.font_scale}%` : "Tema";
+
+    els.inspNoBorder.checked = Boolean(p.no_border);
+
+    const isMini = blk.type === "widget";
+    els.inspTitleWrap.style.display = isMini ? "flex" : "none";
+    if (isMini) els.inspTitle.value = p.title || blk.label || "";
+
+    const isHwCard = blk.type === "cpu" || blk.type === "gpu" || blk.type === "ram";
+    els.inspCardParts.style.display = isHwCard ? "flex" : "none";
+    if (isHwCard) {
+      els.inspShowHead.checked = !p.hide_head;
+      els.inspShowGauge.checked = !p.hide_gauge;
+      els.inspShowHero.checked = !p.hide_hero;
+      els.inspShowMini.checked = !p.hide_mini;
+      els.inspShowChart.checked = !p.hide_chart;
+      els.inspShowBar.checked = !p.hide_bar;
+    }
+  }
+
+  function patchSelectedBlockProps(updater, immediate = true) {
+    const blk = findSelectedBlock();
+    if (!blk) return;
+    if (!blk.props) blk.props = {};
+    updater(blk.props);
+    renderBlockInspector();
+    pushConfigDebounced(immediate);
+  }
+
+  if (els.btnAddMiniWidget) {
+    els.btnAddMiniWidget.addEventListener("click", () => {
+      const metric = els.mwMetricSelect ? els.mwMetricSelect.value : "cpu_usage";
+      const style = els.mwStyleSelect ? els.mwStyleSelect.value : "gauge";
+      const labels = {
+        cpu_usage: "CPU", cpu_temp: "CPU TEMP", cpu_freq: "CPU CLOCK",
+        gpu_usage: "GPU", gpu_temp: "GPU TEMP", gpu_vram: "GPU VRAM",
+        gpu_clock: "GPU CLOCK", gpu_power: "GPU WATTS",
+        ram_usage: "RAM", ram_gb: "RAM USO",
+      };
+      const sizes = {
+        gauge: { w: 18, h: 30 },
+        value: { w: 20, h: 16 },
+        chart: { w: 34, h: 18 },
+        bar: { w: 28, h: 12 },
+      };
+      const sz = sizes[style] || { w: 20, h: 18 };
+      const blocks = ensureStudioBlocks();
+      const newBlk = {
+        id: `blk-mw-${metric}-${Date.now()}`,
+        type: "widget",
+        metric,
+        style,
+        label: labels[metric] || metric.toUpperCase(),
+        x: 6,
+        y: 6,
+        w: sz.w,
+        h: sz.h,
+        props: {},
+      };
+      blocks.push(newBlk);
+      selectedBlockId = newBlk.id;
+      renderBlockInspector();
+      pushConfigDebounced(true);
+      showToast(`Mini-bloco "${newBlk.label}" adicionado!`);
+    });
+  }
+
+  if (els.inspUseAccent) {
+    els.inspUseAccent.addEventListener("change", () => {
+      patchSelectedBlockProps((p) => { p.accent = els.inspUseAccent.checked ? els.inspAccent.value : ""; });
+    });
+    els.inspAccent.addEventListener("input", () => {
+      els.inspUseAccent.checked = true;
+      patchSelectedBlockProps((p) => { p.accent = els.inspAccent.value; }, false);
+    });
+  }
+  if (els.inspUseSecondary) {
+    els.inspUseSecondary.addEventListener("change", () => {
+      patchSelectedBlockProps((p) => { p.secondary = els.inspUseSecondary.checked ? els.inspSecondary.value : ""; });
+    });
+    els.inspSecondary.addEventListener("input", () => {
+      els.inspUseSecondary.checked = true;
+      patchSelectedBlockProps((p) => { p.secondary = els.inspSecondary.value; }, false);
+    });
+  }
+  if (els.inspOpacity) {
+    els.inspOpacity.addEventListener("input", () => {
+      patchSelectedBlockProps((p) => { p.bg_opacity = Number(els.inspOpacity.value); }, false);
+    });
+  }
+  if (els.inspFont) {
+    els.inspFont.addEventListener("input", () => {
+      patchSelectedBlockProps((p) => { p.font_scale = Number(els.inspFont.value); }, false);
+    });
+  }
+  if (els.inspTitle) {
+    els.inspTitle.addEventListener("input", () => {
+      patchSelectedBlockProps((p) => { p.title = els.inspTitle.value; }, false);
+    });
+  }
+  if (els.inspNoBorder) {
+    els.inspNoBorder.addEventListener("change", () => {
+      patchSelectedBlockProps((p) => { p.no_border = els.inspNoBorder.checked; });
+    });
+  }
+  [
+    [els.inspShowHead, "hide_head"],
+    [els.inspShowGauge, "hide_gauge"],
+    [els.inspShowHero, "hide_hero"],
+    [els.inspShowMini, "hide_mini"],
+    [els.inspShowChart, "hide_chart"],
+    [els.inspShowBar, "hide_bar"],
+  ].forEach(([chk, key]) => {
+    if (chk) {
+      chk.addEventListener("change", () => {
+        patchSelectedBlockProps((p) => { p[key] = !chk.checked; });
+      });
+    }
+  });
+  if (els.btnInspReset) {
+    els.btnInspReset.addEventListener("click", () => {
+      const blk = findSelectedBlock();
+      if (!blk) return;
+      blk.props = {};
+      renderBlockInspector();
+      pushConfigDebounced(true);
+      showToast("Estilo do bloco resetado para o padrão do tema!");
+    });
+  }
+
   window.addEventListener("message", (evt) => {
-    if (evt.data && evt.data.type === "studio_blocks_changed" && Array.isArray(evt.data.blocks)) {
+    if (evt.data && evt.data.type === "studio_block_selected") {
+      selectedBlockId = evt.data.blockId;
+      renderBlockInspector();
+    } else if (evt.data && evt.data.type === "studio_blocks_changed" && Array.isArray(evt.data.blocks)) {
       currentConfig.studio_blocks = evt.data.blocks;
       if (Array.isArray(evt.data.pages)) {
         currentConfig.studio_pages = evt.data.pages;
       }
+      renderBlockInspector();
       pushConfigDebounced(true);
       showToast("Layout salvo!");
     }

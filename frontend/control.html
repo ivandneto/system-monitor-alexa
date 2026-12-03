@@ -15,7 +15,7 @@
         <div>
           <div class="brand-heading-row">
             <h1>System Monitor Alexa</h1>
-            <span class="version-pill" id="app-version">v2.0.0</span>
+            <span class="version-pill" id="app-version">v2.1.0</span>
           </div>
           <p>Painel de Controle Local &amp; Criador de Temas</p>
         </div>
@@ -283,6 +283,93 @@
               </div>
             </div>
 
+            <!-- Modular Mini-Widgets Builder (CPU / GPU / RAM separated!) -->
+            <div class="field" style="margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--ui-border);">
+              <span>Mini-Blocos Modulares (CPU / GPU / RAM Separados)</span>
+              <div class="two-col" style="margin-top: 4px;">
+                <select id="mw-metric-select">
+                  <option value="cpu_usage">CPU — Uso (%)</option>
+                  <option value="cpu_temp">CPU — Temperatura (°C)</option>
+                  <option value="cpu_freq">CPU — Clock (GHz)</option>
+                  <option value="gpu_usage">GPU — Uso (%)</option>
+                  <option value="gpu_temp">GPU — Temperatura (°C)</option>
+                  <option value="gpu_vram">GPU — VRAM (GB)</option>
+                  <option value="gpu_clock">GPU — Clock (MHz)</option>
+                  <option value="gpu_power">GPU — Energia (W)</option>
+                  <option value="ram_usage">RAM — Uso (%)</option>
+                  <option value="ram_gb">RAM — Em Uso (GB)</option>
+                </select>
+                <select id="mw-style-select">
+                  <option value="gauge">Anel Circular</option>
+                  <option value="value">Número Grande</option>
+                  <option value="chart">Gráfico ao Vivo</option>
+                  <option value="bar">Barra (Horiz / Vert)</option>
+                </select>
+              </div>
+              <button type="button" id="btn-add-miniwidget" class="btn btn-primary btn-sm" style="margin-top: 6px;">+ Adicionar Mini-Bloco</button>
+            </div>
+
+            <!-- Per-Block Properties Inspector -->
+            <div class="field" id="block-inspector-wrap" style="margin-top: 10px; padding: 10px; border-radius: 10px; background: rgba(0, 229, 255, 0.05); border: 1px solid rgba(0, 229, 255, 0.25);">
+              <div class="section-head" style="margin-bottom: 6px;">
+                <span style="color: var(--ui-accent); font-weight: 700;">⚙ Inspector do Bloco</span>
+                <span class="chip" id="insp-blk-name">Nenhum selecionado</span>
+              </div>
+              <p class="hint" id="insp-empty-hint" style="margin: 0;">
+                Clique em qualquer bloco no <strong>Preview ao Vivo</strong> à direita para personalizar cor, borda, fonte, opacidade e itens internos só daquele bloco!
+              </p>
+              <div id="insp-controls" style="display: none; flex-direction: column; gap: 8px; margin-top: 6px;">
+                <div class="two-col">
+                  <label class="check-item">
+                    <input type="checkbox" id="insp-use-accent" />
+                    <span>Cor Principal</span>
+                    <input type="color" id="insp-accent" value="#00f0ff" style="width: 28px; height: 22px; margin-left: auto;" />
+                  </label>
+                  <label class="check-item">
+                    <input type="checkbox" id="insp-use-secondary" />
+                    <span>Secundária</span>
+                    <input type="color" id="insp-secondary" value="#fcee0a" style="width: 28px; height: 22px; margin-left: auto;" />
+                  </label>
+                </div>
+
+                <label class="field">
+                  <span>Opacidade do Bloco (<strong id="insp-opacity-val">Tema</strong>)</span>
+                  <input type="range" id="insp-opacity" min="0" max="95" value="35" />
+                </label>
+
+                <label class="field">
+                  <span>Tamanho do Texto (<strong id="insp-font-val">Tema</strong>)</span>
+                  <input type="range" id="insp-font" min="70" max="160" value="100" />
+                </label>
+
+                <label class="field" id="insp-title-wrap" style="display: none;">
+                  <span>Rótulo do Mini-Bloco</span>
+                  <input type="text" id="insp-title" placeholder="Ex: CPU TEMP" />
+                </label>
+
+                <label class="check-item">
+                  <input type="checkbox" id="insp-no-border" />
+                  <span>Sem borda / Flutuante (transparente sobre o fundo)</span>
+                </label>
+
+                <div id="insp-card-parts" style="display: none; flex-direction: column; gap: 4px; padding-top: 6px; border-top: 1px solid var(--ui-border);">
+                  <span style="font-size: 0.74rem; color: var(--ui-muted);">Elementos visíveis neste Card:</span>
+                  <div class="check-row">
+                    <label class="check-item"><input type="checkbox" id="insp-show-head" checked /><span>Cabeçalho</span></label>
+                    <label class="check-item"><input type="checkbox" id="insp-show-gauge" checked /><span>Anel</span></label>
+                    <label class="check-item"><input type="checkbox" id="insp-show-hero" checked /><span>Temp/Hero</span></label>
+                    <label class="check-item"><input type="checkbox" id="insp-show-mini" checked /><span>Clock/Stats</span></label>
+                    <label class="check-item"><input type="checkbox" id="insp-show-chart" checked /><span>Gráfico</span></label>
+                    <label class="check-item"><input type="checkbox" id="insp-show-bar" checked /><span>Barra</span></label>
+                  </div>
+                </div>
+
+                <div class="studio-btn-row" style="margin-top: 4px;">
+                  <button type="button" id="btn-insp-reset" class="btn btn-ghost btn-sm">Resetar Estilo do Bloco</button>
+                </div>
+              </div>
+            </div>
+
             <div class="field" style="margin-top: 10px;">
               <span>Múltiplas Telas (Swipe na Echo Show)</span>
               <div class="studio-btn-row" id="studio-page-tabs" style="margin-bottom: 6px;"></div>
@@ -485,6 +572,6 @@
   </div>
 
   <div id="toast" class="toast"></div>
-  <script src="/js/control.js?v=27"></script>
+  <script src="/js/control.js?v=28"></script>
 </body>
 </html>
