@@ -1603,7 +1603,7 @@ body.studio-mode .studio-canvas .net-box {
   }
 }
 
-/* Custom HWiNFO Sensor Card */
+/* Sensor avulso (Modo Estúdio) */
 .custom-sensor-card {
   display: flex;
   flex-direction: column;

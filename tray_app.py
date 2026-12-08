@@ -40,14 +40,7 @@ logging.basicConfig(
 
 log = logging.getLogger("system_monitor.tray")
 
-
-def is_admin() -> bool:
-    if os.name != "nt":
-        return False
-    try:
-        return bool(ctypes.windll.shell32.IsUserAnAdmin())
-    except Exception:
-        return False
+from backend.host import get_local_ip, is_admin  # noqa: E402  (leve: decide a elevação antes do resto)
 
 
 def _relaunch_elevated() -> bool:
@@ -77,9 +70,8 @@ try:
 except ImportError:
     winreg = None  # type: ignore
 
-from backend.config import APP_VERSION, GITHUB_REPO_URL
-from backend.main import PORT, VENDOR_DIR, app, manager  # noqa: E402
-from backend.sensors import get_local_ip  # noqa: E402
+from backend.config import APP_VERSION, GITHUB_REPO_URL, VENDOR_DIR  # noqa: E402
+from backend.main import PORT, app, manager  # noqa: E402
 
 RUN_REG_PATH = r"Software\Microsoft\Windows\CurrentVersion\Run"
 RUN_REG_NAME = "SystemMonitorAlexa"

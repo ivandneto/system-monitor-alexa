@@ -44,10 +44,10 @@
           <h2>Status dos Sensores</h2>
           <div class="badge-row">
             <span class="sensor-badge" id="badge-clients">Telas: 0</span>
-            <span class="sensor-badge" id="badge-nvidia">NVIDIA: --</span>
-            <span class="sensor-badge" id="badge-hwinfo">CPU: --</span>
-            <span class="sensor-badge" id="badge-rtss">FPS: --</span>
-            <span class="sensor-badge" id="badge-lhm">Admin: --</span>
+            <span class="sensor-badge" id="badge-gpu">GPU: --</span>
+            <span class="sensor-badge" id="badge-cpu">CPU: --</span>
+            <span class="sensor-badge" id="badge-fps">FPS: --</span>
+            <span class="sensor-badge" id="badge-admin">Admin: --</span>
           </div>
           <p class="hint" id="sensor-hint">
             Os sensores são lidos pelo próprio app: nenhum programa extra precisa ficar aberto.
@@ -249,7 +249,7 @@
           </div>
         </section>
 
-        <!-- Studio Mode: Freeform Drag & Resize + Avatar + HWiNFO Sensors -->
+        <!-- Studio Mode: Freeform Drag & Resize + Avatar + Sensores avulsos -->
         <section class="panel-card studio-panel">
           <div class="section-head">
             <h2>Modo Estúdio (Arrastar &amp; Redimensionar)</h2>
@@ -405,13 +405,13 @@
 
             <div class="field" style="margin-top: 10px;">
               <span>Adicionar Sensor Avulso</span>
-              <input type="text" id="hwinfo-search" placeholder="Filtrar sensor (ex: Volt, Fan, Power, NVMe, Temp)..." />
-              <select id="hwinfo-sensor-select" style="margin-top: 6px;">
+              <input type="text" id="sensor-search" placeholder="Filtrar sensor (ex: Volt, Fan, Power, NVMe, Temp)..." />
+              <select id="sensor-select" style="margin-top: 6px;">
                 <option value="">Carregando sensores...</option>
               </select>
               <div class="studio-btn-row" style="margin-top: 6px;">
-                <button type="button" id="btn-add-hwinfo" class="btn btn-accent btn-sm">+ Adicionar Sensor</button>
-                <button type="button" id="btn-refresh-hwinfo" class="btn btn-sm">Atualizar Lista</button>
+                <button type="button" id="btn-add-sensor" class="btn btn-accent btn-sm">+ Adicionar Sensor</button>
+                <button type="button" id="btn-refresh-sensors" class="btn btn-sm">Atualizar Lista</button>
                 <button type="button" id="btn-reset-studio" class="btn btn-ghost btn-sm">Resetar Layout</button>
               </div>
             </div>

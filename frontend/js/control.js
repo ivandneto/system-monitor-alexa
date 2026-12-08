@@ -3,10 +3,10 @@
     echoUrl: document.getElementById("echo-url"),
     btnCopyUrl: document.getElementById("btn-copy-url"),
     badgeClients: document.getElementById("badge-clients"),
-    badgeNvidia: document.getElementById("badge-nvidia"),
-    badgeHwinfo: document.getElementById("badge-hwinfo"),
-    badgeRtss: document.getElementById("badge-rtss"),
-    badgeLhm: document.getElementById("badge-lhm"),
+    badgeGpu: document.getElementById("badge-gpu"),
+    badgeCpu: document.getElementById("badge-cpu"),
+    badgeFps: document.getElementById("badge-fps"),
+    badgeAdmin: document.getElementById("badge-admin"),
     themeGrid: document.getElementById("theme-grid"),
     themeCatTabs: document.getElementById("theme-cat-tabs"),
     themeCount: document.getElementById("theme-count"),
@@ -55,10 +55,10 @@
     studioAddStd: document.getElementById("studio-add-std"),
     studioAvatarInput: document.getElementById("studio-avatar-input"),
     studioAvatarFramed: document.getElementById("studio-avatar-framed"),
-    hwinfoSearch: document.getElementById("hwinfo-search"),
-    hwinfoSelect: document.getElementById("hwinfo-sensor-select"),
-    btnAddHwinfo: document.getElementById("btn-add-hwinfo"),
-    btnRefreshHwinfo: document.getElementById("btn-refresh-hwinfo"),
+    sensorSearch: document.getElementById("sensor-search"),
+    sensorSelect: document.getElementById("sensor-select"),
+    btnAddSensor: document.getElementById("btn-add-sensor"),
+    btnRefreshSensors: document.getElementById("btn-refresh-sensors"),
     btnResetStudio: document.getElementById("btn-reset-studio"),
 
     studioPageTabs: document.getElementById("studio-page-tabs"),
@@ -139,7 +139,7 @@
   let activeCategory = "Todos";
   let backgrounds = [];
   let availableDisks = [];
-  let hwinfoCatalog = [];
+  let sensorCatalog = [];
   let lastDiskKey = "";
 
   const DEFAULT_STUDIO_BLOCKS = [
@@ -450,21 +450,14 @@
       els.badgeClients.classList.toggle("ok", info.connected_clients > 0);
 
       const src = info.sources || {};
-      els.badgeNvidia.textContent = `NVIDIA: ${src.nvidia_smi ? "OK" : "OFF"}`;
-      els.badgeNvidia.classList.toggle("ok", Boolean(src.nvidia_smi));
-
-      const cpuOk = Boolean(src.embedded_sensors || src.hwinfo_connected || src.lhm_connected);
-      els.badgeHwinfo.textContent = `CPU: ${cpuOk ? "OK" : "SEM LEITURA"}`;
-      els.badgeHwinfo.classList.toggle("ok", cpuOk);
-
-      if (els.badgeRtss) {
-        const fpsSrc = src.presentmon ? "PresentMon" : src.rtss_connected ? "RTSS" : "OFF";
-        els.badgeRtss.textContent = `FPS: ${fpsSrc}`;
-        els.badgeRtss.classList.toggle("ok", fpsSrc !== "OFF");
-      }
-
-      els.badgeLhm.textContent = `Admin: ${info.is_admin ? "SIM" : "NÃO"}`;
-      els.badgeLhm.classList.toggle("ok", Boolean(info.is_admin));
+      const badge = (el, label, ok, okText = "OK", offText = "OFF") => {
+        el.textContent = `${label}: ${ok ? okText : offText}`;
+        el.classList.toggle("ok", Boolean(ok));
+      };
+      badge(els.badgeGpu, "GPU", src.gpu, "OK", "SEM LEITURA");
+      badge(els.badgeCpu, "CPU", src.embedded_sensors, "OK", "SEM LEITURA");
+      badge(els.badgeFps, "FPS", src.presentmon, "ATIVO");
+      badge(els.badgeAdmin, "Admin", info.is_admin, "SIM", "NÃO");
 
       const hint = document.getElementById("sensor-hint");
       if (hint) {
@@ -660,46 +653,46 @@
     reader.readAsDataURL(file);
   });
 
-  function renderHwinfoSelect() {
-    const q = (els.hwinfoSearch.value || "").trim().toLowerCase();
+  function renderSensorSelect() {
+    const q = (els.sensorSearch.value || "").trim().toLowerCase();
     const filtered = q
-      ? hwinfoCatalog.filter((s) => `${s.group} ${s.label} ${s.unit}`.toLowerCase().includes(q))
-      : hwinfoCatalog;
-    els.hwinfoSelect.innerHTML = "";
+      ? sensorCatalog.filter((s) => `${s.group} ${s.label} ${s.unit}`.toLowerCase().includes(q))
+      : sensorCatalog;
+    els.sensorSelect.innerHTML = "";
     if (filtered.length === 0) {
       const opt = document.createElement("option");
       opt.value = "";
-      opt.textContent = hwinfoCatalog.length === 0 ? "Nenhum sensor disponível" : "Nenhum sensor encontrado";
-      els.hwinfoSelect.appendChild(opt);
+      opt.textContent = sensorCatalog.length === 0 ? "Nenhum sensor disponível" : "Nenhum sensor encontrado";
+      els.sensorSelect.appendChild(opt);
       return;
     }
     filtered.slice(0, 150).forEach((s) => {
       const opt = document.createElement("option");
       opt.value = s.id;
       opt.textContent = `[${s.group}] ${s.label} (${s.value} ${s.unit})`;
-      els.hwinfoSelect.appendChild(opt);
+      els.sensorSelect.appendChild(opt);
     });
   }
 
-  async function loadHwinfoCatalog() {
+  async function loadSensorCatalog() {
     try {
-      const res = await fetch("/api/hwinfo/sensors");
-      hwinfoCatalog = await res.json();
-      renderHwinfoSelect();
+      const res = await fetch("/api/sensors");
+      sensorCatalog = await res.json();
+      renderSensorSelect();
     } catch (_e) {}
   }
 
-  els.hwinfoSearch.addEventListener("input", renderHwinfoSelect);
-  els.btnRefreshHwinfo.addEventListener("click", async () => {
-    await loadHwinfoCatalog();
-    showToast(`${hwinfoCatalog.length} sensores carregados!`);
+  els.sensorSearch.addEventListener("input", renderSensorSelect);
+  els.btnRefreshSensors.addEventListener("click", async () => {
+    await loadSensorCatalog();
+    showToast(`${sensorCatalog.length} sensores carregados!`);
   });
 
-  els.btnAddHwinfo.addEventListener("click", () => {
-    const sid = els.hwinfoSelect.value;
-    const item = hwinfoCatalog.find((s) => s.id === sid);
+  els.btnAddSensor.addEventListener("click", () => {
+    const sid = els.sensorSelect.value;
+    const item = sensorCatalog.find((s) => s.id === sid);
     if (!item) {
-      showToast("Selecione um sensor do HWiNFO primeiro!");
+      showToast("Selecione um sensor primeiro!");
       return;
     }
     const blocks = ensureStudioBlocks();
@@ -1507,7 +1500,7 @@
     const cfgRes = await fetch("/api/config", { cache: "no-store" });
     const cfg = await cfgRes.json();
     syncFormFromConfig(cfg);
-    await Promise.all([loadThemes(), loadBackgrounds(), loadHwinfoCatalog(), refreshInfo()]);
+    await Promise.all([loadThemes(), loadBackgrounds(), loadSensorCatalog(), refreshInfo()]);
     resizePreview();
     setInterval(refreshInfo, 3000);
   })();

@@ -21,10 +21,11 @@ from collections import deque
 from pathlib import Path
 from typing import Any
 
+from backend.host import CREATE_NO_WINDOW
+
 log = logging.getLogger("system_monitor.presentmon")
 
 SESSION_NAME = "SystemMonitorAlexa"
-CREATE_NO_WINDOW = 0x08000000
 WINDOW_S = 1.0        # janela do FPS "atual"
 HISTORY_S = 60.0      # janela do 1% / 0.1% low
 FORGET_PID_S = 10.0

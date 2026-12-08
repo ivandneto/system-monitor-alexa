@@ -49,7 +49,7 @@
   - Opção **Só mostrar FPS em jogo** + modo **Simular Jogo (Demo FPS)**.
 - **CPU, GPU, RAM, Multi-Disco & Rede:**
   - **CPU:** uso % (com fonte auto-ajustável dentro do anel para 1, 2 ou 3 dígitos), clock real (`GHz`), núcleos/threads e temperatura exata lidos pelo próprio app no **Windows** (ou sensores nativos no **Linux**).
-  - **GPU:** uso %, temperatura (`°C`), VRAM, clock (`MHz`) e consumo em Watts (**NVIDIA** via `nvidia-smi`; AMD e Intel pelos sensores embutidos).
+  - **GPU:** uso %, temperatura (`°C`), VRAM, clock (`MHz`) e consumo em Watts (NVIDIA, AMD e Intel pelos sensores embutidos; no Linux, NVIDIA via `nvidia-smi`).
   - **RAM:** uso %, GB/MB utilizados e memória livre.
   - **Armazenamento Multi-Disco:** escolha exatamente quais SSDs/HDs (`C:`, `D:`, `E:`, ...) exibir + taxa de leitura/escrita em tempo real (`R/W MB/s`).
   - **Top Processos (`CPU` / `RAM`):** bloco ao vivo com os apps que mais consomem CPU ou RAM (alternável com 1 toque).
@@ -97,7 +97,7 @@
 | :--- | :---: | :---: | :---: |
 | **HUD Echo Show + WebSocket + 40 Temas + Modo Estúdio + Swipe** | ✅ Completo | ✅ Completo | ✅ Completo |
 | **CPU %, Clock, RAM, Multi-Disco, Rede, Top Processos, Uptime** | ✅ Completo | ✅ Completo | ✅ Completo |
-| **GPU NVIDIA (`nvidia-smi` — %, Temp, VRAM, Clock, Watts)** | ✅ Completo | ✅ Completo | ❌ |
+| **GPU (%, Temp, VRAM, Clock, Watts)** | ✅ Embutido (NVIDIA/AMD/Intel) | ✅ NVIDIA (`nvidia-smi`) | ❌ |
 | **Temperatura e Watts da CPU** | ✅ Embutido (admin) | ✅ Nativo (`psutil`) | ⚠️ Indisponível |
 | **FPS / Frametime / Nome do Jogo / Auto-Profile** | ✅ Embutido (admin) | ❌ | ❌ |
 | **Sensores Avulsos + Energia/Fans (Watts & RPM)** | ✅ Embutido (admin) | ❌ | ❌ |
@@ -160,8 +160,6 @@ Nenhum programa extra precisa ficar aberto: **HWiNFO, RTSS e LibreHardwareMonito
 **Por que o app pede administrador:** o Windows só libera a temperatura da CPU (via driver PawnIO) e a captura de frames (via ETW) para processos elevados. Na primeira execução o app instala o driver PawnIO sozinho. Se você recusar o aviso do Windows, o app abre normalmente, mas sem temperatura/watts da CPU, fans e FPS. O painel mostra o status em **Status dos Sensores**.
 
 **Iniciar com o Windows** (menu da bandeja) cria uma tarefa agendada com privilégio elevado, então o app abre no login **sem** pedir confirmação.
-
-Se o HWiNFO (com *Shared Memory Support*) ou o RTSS estiverem abertos, o app também os usa como reserva.
 
 ---
 

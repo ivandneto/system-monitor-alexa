@@ -312,7 +312,7 @@
         card.className = "metric-card custom-sensor-card";
         card.innerHTML = `
           <div>
-            <div class="custom-sensor-group">${blk.group || "HWiNFO"}</div>
+            <div class="custom-sensor-group">${blk.group || "Sensor"}</div>
             <div class="custom-sensor-label">${blk.label || "Sensor"}</div>
           </div>
           <div class="custom-sensor-val">
@@ -723,29 +723,11 @@
         el.bgVideo.style.display = "block";
         el.bgVideo.style.opacity = "1";
         el.bgVideo.style.filter = "none";
-        const reportVideoDebug = (evtName) => {
-          if (IS_PREVIEW || !activeWs || activeWs.readyState !== WebSocket.OPEN) return;
-          try {
-            activeWs.send(JSON.stringify({
-              type: "video_debug",
-              evt: evtName,
-              src: el.bgVideo.currentSrc || el.bgVideo.getAttribute("src"),
-              readyState: el.bgVideo.readyState,
-              networkState: el.bgVideo.networkState,
-              paused: el.bgVideo.paused,
-              currentTime: Number((el.bgVideo.currentTime || 0).toFixed(2)),
-              vw: el.bgVideo.videoWidth || 0,
-              vh: el.bgVideo.videoHeight || 0,
-              err: el.bgVideo.error ? el.bgVideo.error.code : 0,
-            }));
-          } catch (_e) { }
-        };
         const tryPlayBg = () => {
           el.bgVideo.muted = true;
           const p = el.bgVideo.play();
           if (p && p.then) {
-            p.then(() => reportVideoDebug("play_ok")).catch(() => {
-              reportVideoDebug("play_blocked");
+            p.catch(() => {
               if (!IS_PREVIEW && el.autoProfilePill) {
                 el.autoProfilePill.textContent = "▶ TOQUE PARA RODAR VÍDEO";
                 el.autoProfilePill.style.display = "block";
@@ -755,8 +737,7 @@
                   el.bgVideo.muted = true;
                   el.bgVideo.play().then(() => {
                     el.autoProfilePill.style.display = "none";
-                    reportVideoDebug("tap_play_ok");
-                  }).catch(() => reportVideoDebug("tap_play_err"));
+                  }).catch(() => { });
                 };
               }
             });
@@ -765,15 +746,12 @@
         if (el.bgVideo.getAttribute("src") !== bgUrl) {
           el.bgVideo.setAttribute("src", bgUrl);
           el.bgVideo.oncanplay = tryPlayBg;
-          el.bgVideo.onerror = () => reportVideoDebug("error");
           el.bgVideo.onplaying = () => {
-            reportVideoDebug("playing");
             if (!activeAutoProfileId && el.autoProfilePill) {
               el.autoProfilePill.style.display = "none";
             }
           };
           el.bgVideo.load();
-          setTimeout(() => reportVideoDebug("timer_3s"), 3000);
         }
         tryPlayBg();
       }
@@ -943,7 +921,7 @@
       el.diskList.innerHTML = diskHtml;
     }
 
-    // FPS & Frametime (RTSS / HWiNFO)
+    // FPS & Frametime (PresentMon)
     const fps = m.fps || {};
     const fpsActive = Boolean(fps.active);
     el.fpsStrip.classList.toggle("active", fpsActive);
@@ -970,7 +948,7 @@
       }
     }
 
-    // Custom HWiNFO sensors in Studio Mode
+    // Sensores avulsos do Modo Estúdio
     if (m.custom_sensors && customSensorValEls.size > 0) {
       customSensorValEls.forEach((info) => {
         const reading = m.custom_sensors[info.sensorId];
@@ -1073,7 +1051,7 @@
         const fans = Array.isArray(pf.fans) ? pf.fans : [];
         el.pfFansList.innerHTML = fans.length
           ? fans.map((f) => `<span class="pf-fan-item">${f.label}<strong>${f.rpm} RPM</strong></span>`).join("")
-          : `<span class="pf-fan-item">Sem sensores RPM (ative HWiNFO)</span>`;
+          : `<span class="pf-fan-item">Sem leitura de fans (abra como administrador)</span>`;
       }
     }
 
