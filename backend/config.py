@@ -13,7 +13,7 @@ else:
     DATA_DIR = RESOURCE_DIR
 
 VENDOR_DIR = RESOURCE_DIR / "vendor"
-APP_VERSION = "v2.1.1"
+APP_VERSION = "v2.2.0"
 GITHUB_REPO_URL = "https://github.com/ivandneto/system-monitor-alexa"
 CONFIG_PATH = DATA_DIR / "config.json"
 THEMES_PATH = DATA_DIR / "custom_themes.json"
