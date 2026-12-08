@@ -20,18 +20,29 @@
 
 ## 📸 Prints Reais em Ação
 
-### Painel de Controle Local + Espelho 1:1 da Echo Show 11
-> Arraste, redimensione e personalize qualquer bloco ao vivo no navegador do PC — todas as alterações sincronizam instantaneamente na Echo Show via WebSocket.
+### HUD na Echo Show 8 (1280×800) durante um jogo
+> Leituras reais de um Ryzen 7 5700X + RTX 4070 SUPER com um jogo aberto: FPS e 1% / 0.1% low pelo PresentMon, temperatura e watts da CPU, **Hot Spot** e memória da GPU, temperatura de cada SSD e ping, tudo lido pelo próprio app.
 
 <div align="center">
-  <img src="docs/screenshot-control.jpg" alt="Painel de Controle e Preview ao Vivo na Echo Show 11" width="92%" />
+  <img src="docs/screenshot-hud.jpg" alt="HUD do System Monitor Alexa com FPS, CPU, GPU, RAM, SSDs e ping" width="92%" />
+</div>
+
+### Painel de Controle em abas + Preview ao Vivo
+> Tudo o que você muda no painel aparece na hora na Echo Show via WebSocket. A aba **Sensores** mostra o que o app está lendo agora e destaca em vermelho o que estiver faltando.
+
+<div align="center">
+  <img src="docs/screenshot-panel-sensors.jpg" alt="Aba Sensores do Painel de Controle com leituras ao vivo" width="92%" />
 </div>
 
 <br />
 
-| Medidores Circulares + Sparklines ao Vivo | Mídia Modular (Capa do Álbum + Controles Touch) |
+| Modo Estúdio (arrastar &amp; redimensionar) | 40 Temas Prontos |
 | :---: | :---: |
-| ![Medidores CPU GPU RAM](docs/screenshot-gauges.jpg) | ![Tocando Agora com Capa do Álbum](docs/screenshot-nowplaying.jpg) |
+| ![Aba Layout com o Modo Estúdio](docs/screenshot-panel-layout.jpg) | ![Aba Aparência com os temas](docs/screenshot-panel-themes.jpg) |
+
+| Tema Tarkov (Boss: Killa) | Tocando Agora (capa do álbum + controles) |
+| :---: | :---: |
+| ![HUD com o tema Boss Killa de Escape from Tarkov](docs/screenshot-hud-tarkov.jpg) | ![Tocando Agora com Capa do Álbum](docs/screenshot-nowplaying.jpg) |
 
 <div align="center">
   <sub>Coleção completa de <strong>40 Temas Prontos</strong>, incluindo <strong>Cyberpunk 2077</strong>, <strong>Edgerunners 1 &amp; 2</strong> e <strong>23 temas exclusivos de Escape from Tarkov</strong> (12 Bosses + 10 Mapas + Vídeo Animado).</sub>
@@ -40,6 +51,16 @@
 ---
 
 ## 🚀 Novidades da v2.2.0 & Recursos Completos
+
+### ✨ O que mudou na v2.2.0
+- **Um app só:** sensores e FPS são lidos pelo próprio app (LibreHardwareMonitor + PresentMon embutidos). **HWiNFO, RTSS e LibreHardwareMonitor não são mais necessários.**
+- **Novos medidores:** watts da CPU, **Hot Spot** e memória da GPU, **temperatura de cada SSD/NVMe**, fans da GPU e **ping**.
+- **Alertas mais completos:** limites para CPU, GPU, Hot Spot e SSDs; os números ficam amarelos 10 °C antes do limite e vermelhos ao atingi-lo.
+- **Painel em 5 abas** (Sensores, Aparência, Tela, Layout e Stream Deck) com **leituras ao vivo** de tudo o que o app está lendo.
+- **Fans com nome:** dê nomes às ventoinhas (`Frontal`, `Radiador`...) direto no painel.
+- **Mais seguro:** só o próprio PC pode mudar configurações; a Echo Show controla apenas mídia e os botões do Stream Deck que você cadastrou.
+- **Inicia com o Windows sem pedir UAC** (tarefa agendada) e instala sozinho o driver dos sensores.
+- **Testes automáticos** rodando no GitHub Actions antes de cada release.
 
 ### 🎮 Telemetria Gamer & Hardware em Tempo Real
 - **100% Local (LAN) via WebSocket:** conecta direto no IP do seu PC (`10–50 ms` de latência), sem depender de servidores externos.
@@ -72,6 +93,7 @@
 - **Inspector de Propriedades por Bloco (`⚙ Inspector`):** clique em qualquer bloco no Preview para customizar individualmente **cor principal/secundária**, **opacidade do fundo**, **tamanho do texto**, **modo flutuante sem borda** e **ligar/desligar elementos internos** dos cards completos de CPU, GPU e RAM (*Cabeçalho, Anel, Temp/Hero, Clock/Stats, Gráfico e Barra*).
 - **Múltiplas Telas com Swipe Touch:** crie quantas páginas quiser (ex.: *Gaming*, *Mídia & Stream Deck*, *Sensores*) e alterne deslizando o dedo na Echo Show!
 - **Perfis de Layout Salvos:** salve presets do Modo Estúdio (ex.: *Layout Tarkov*, *Layout Trabalho*) e troque em 1 clique.
+- **Painel de Controle em 5 abas:** **Sensores** (status ao vivo, nomes, discos, fans, ping, alertas e sensores avulsos), **Aparência** (temas, editor e fundo), **Tela** (rotação, brilho, fonte, modo noturno e o que mostrar), **Layout** (Modo Estúdio e Auto-Profile) e **Stream Deck**. O painel lembra a última aba aberta.
 - **Auto-Profile por Jogo:** troque automaticamente de tema (e layout) quando abrir um jogo específico e volte ao tema normal quando fechar!
 - **Alertas Térmicos (`OVERHEAT`):** defina limites de CPU, GPU, Hot Spot da GPU e SSDs (ex.: `85°C` / `82°C` / `95°C` / `70°C`). Cada número fica amarelo 10 °C antes do limite e vermelho ao atingi-lo, e a borda do monitor pulsa em vermelho com aviso visual.
 - **Modo Noturno Automático (Auto-Dim):** reduz o brilho automaticamente na janela de horário escolhida (ex.: `23:00` – `07:00`).
@@ -158,7 +180,11 @@ Nenhum programa extra precisa ficar aberto: **HWiNFO, RTSS e LibreHardwareMonito
 | [PresentMon](https://github.com/GameTechDev/PresentMon) (Intel) | FPS, frametime, 1% / 0.1% low e nome do jogo | MIT |
 | [PawnIO](https://pawnio.eu/) | Driver que permite ler os sensores da CPU e da placa-mãe | GPL-2.0 |
 
-**Por que o app pede administrador:** o Windows só libera a temperatura da CPU (via driver PawnIO) e a captura de frames (via ETW) para processos elevados. Na primeira execução o app instala o driver PawnIO sozinho. Se você recusar o aviso do Windows, o app abre normalmente, mas sem temperatura/watts da CPU, fans e FPS. O painel mostra o status em **Status dos Sensores**.
+**Por que o app pede administrador:** o Windows só libera a temperatura da CPU (via driver PawnIO), a temperatura dos SSDs (SMART) e a captura de frames (via ETW) para processos elevados. Na primeira execução o app instala o driver PawnIO sozinho. Se você recusar o aviso do Windows, o app abre normalmente, mas sem temperatura/watts da CPU, fans, SSDs e FPS.
+
+**Como saber se está tudo funcionando:** abra a aba **Sensores** do Painel de Controle. Ela lista, ao vivo, CPU, GPU, FPS, ping, a temperatura de cada SSD e cada fan, e marca em vermelho o que estiver sem leitura (por exemplo, "SEM DRIVER" quando o PawnIO não está instalado).
+
+**Ping:** o app mede a latência até `1.1.1.1` a cada 2 segundos (ICMP, sem abrir processos). Troque o servidor ou deixe o campo vazio na aba **Sensores** para desligar.
 
 **Iniciar com o Windows** (menu da bandeja) cria uma tarefa agendada com privilégio elevado, então o app abre no login **sem** pedir confirmação.
 
@@ -177,6 +203,24 @@ git tag vX.Y.Z
 git push origin vX.Y.Z
 ```
 O build só roda depois que os testes passam.
+
+### Estrutura do código
+
+```text
+tray_app.py              ícone na bandeja, elevação (UAC), driver PawnIO e "Iniciar com o Windows"
+backend/main.py          API HTTP + WebSocket (só as rotas)
+backend/config.py        config.json e valores padrão
+backend/host.py          admin, IP local, driver PawnIO
+backend/media.py         Tocando Agora (SMTC) e teclas de mídia
+backend/audio_deck.py    volume, microfone e ações do Stream Deck
+backend/themes.py        40 temas prontos + temas do usuário
+backend/backgrounds.py   papéis de parede e uploads
+backend/sensors/         system (psutil), embedded (LibreHardwareMonitor), presentmon (FPS),
+                         ping, nvidia (nvidia-smi no Linux), fps e collector (junta tudo)
+frontend/                HUD (index.html + monitor.js) e Painel de Controle (control.html + control.js)
+tools/fetch_vendor.py    baixa LibreHardwareMonitor, PresentMon e PawnIO com SHA-256 conferido
+tests/                   testes automáticos (pytest)
+```
 
 ### Testes
 
