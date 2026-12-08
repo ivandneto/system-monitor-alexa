@@ -11,6 +11,8 @@
 [![FastAPI](https://img.shields.io/badge/FastAPI-WebSocket-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
 [![Platform](https://img.shields.io/badge/Windows%20(Completo)%20%7C%20Linux%20%7C%20macOS-00f0ff?style=for-the-badge)](#-compatibilidade-por-sistema)
 [![License](https://img.shields.io/badge/Licen%C3%A7a-MIT-22c55e?style=for-the-badge)](LICENSE)
+[![Estrelas](https://img.shields.io/github/stars/ivandneto/system-monitor-alexa?style=for-the-badge&logo=github&label=Estrelas&color=fcee0a)](https://github.com/ivandneto/system-monitor-alexa/stargazers)
+[![Downloads](https://img.shields.io/github/downloads/ivandneto/system-monitor-alexa/total?style=for-the-badge&logo=github&label=Downloads&color=00f0ff)](https://github.com/ivandneto/system-monitor-alexa/releases)
 
 [📥 Baixar a v2.2.0](https://github.com/ivandneto/system-monitor-alexa/releases/latest) • [📸 Ver Prints](#-prints-reais-em-ação) • [📺 Configurar na Echo Show](#-como-abrir-na-sua-echo-show) • [☕ Me paga um café](#-apoie-o-projeto)
 
