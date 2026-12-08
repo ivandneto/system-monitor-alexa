@@ -30,3 +30,5 @@ desktop.ini
 
 # Sensores embutidos (baixados por tools/fetch_vendor.py)
 vendor/
+.playwright-mcp/
+.pytest_cache/

@@ -176,6 +176,16 @@ Para gerar builds multiplataforma (**Windows + Linux + macOS**) automaticamente 
 git tag vX.Y.Z
 git push origin vX.Y.Z
 ```
+O build só roda depois que os testes passam.
+
+### Testes
+
+```bash
+pip install -r requirements-dev.txt
+python -m pytest
+```
+Os testes não precisam de administrador nem de sensores reais e não mexem no seu `config.json`. O GitHub Actions roda os mesmos testes (Windows e Linux) a cada push e pull request.
+
 ---
 
 ## ☕ Apoie o Projeto
