@@ -590,6 +590,20 @@ body.hide-fps .frame-shell {
   color: var(--danger);
 }
 
+.temp-sub {
+  font-family: var(--font-mono);
+  font-size: calc(clamp(0.56rem, 1.15vmin, 0.8rem) * var(--font-scale));
+  font-weight: 700;
+  color: var(--text-dim);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.temp-sub:empty {
+  display: none;
+}
+
 .stat-mini-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -708,7 +722,7 @@ body.hide-fps .frame-shell {
 
 .disk-entry-top {
   display: grid;
-  grid-template-columns: auto 1fr 4.2ch;
+  grid-template-columns: auto 1fr auto 4.2ch;
   align-items: baseline;
   gap: 6px;
   font-family: var(--font-mono);
@@ -726,6 +740,29 @@ body.hide-fps .frame-shell {
   color: var(--text-dim);
   font-size: 0.88em;
   text-align: center;
+}
+
+.disk-entry-temp {
+  color: var(--text-main);
+  font-size: 0.88em;
+  font-weight: 700;
+  text-align: right;
+}
+
+.disk-entry-temp:empty {
+  display: none;
+}
+
+.disk-entry-temp.hot,
+.temp-sub.hot,
+#net-ping.hot {
+  color: var(--warn);
+}
+
+.disk-entry-temp.critical,
+.temp-sub.critical,
+#net-ping.critical {
+  color: var(--danger);
 }
 
 .disk-entry-pct {
@@ -785,6 +822,23 @@ body.hide-fps .frame-shell {
 .net-val small {
   font-size: 0.54em;
   opacity: 0.8;
+}
+
+/* Ping só aparece quando há um servidor configurado no painel */
+.net-ping-part {
+  display: none;
+}
+
+.net-box.has-ping {
+  grid-template-columns: 1fr auto 1fr auto 0.8fr;
+}
+
+.net-box.has-ping .net-ping-part {
+  display: flex;
+}
+
+.net-box.has-ping .net-divider.net-ping-part {
+  display: block;
 }
 
 .net-divider {
@@ -863,7 +917,8 @@ body.hide-disk #disk-box {
     flex-direction: column;
   }
 
-  .net-box {
+  .net-box,
+  .net-box.has-ping {
     grid-template-columns: 1fr;
     gap: 6px;
   }
@@ -1546,7 +1601,8 @@ body.studio-mode .studio-canvas .net-box {
 
 /* Network Box -> Narrow / Tall column */
 @container block (max-width: 380px) {
-  .net-box {
+  .net-box,
+  .net-box.has-ping {
     grid-template-columns: 1fr;
     gap: 6px;
   }
@@ -1930,4 +1986,15 @@ body.studio-edit .studio-block.studio-selected {
   cursor: nwse-resize;
   z-index: 30;
   background: linear-gradient(135deg, transparent 50%, var(--secondary) 50%);
+}
+/* Card estreito no Modo Estúdio: o número principal e os valores pequenos
+   têm um teto pela largura do bloco (sem a escala de fonte), assim
+   encolhem em vez de se sobreporem. */
+@container block (max-width: 560px) {
+  .metric-card .stat-mini .sub-value {
+    font-size: min(calc(clamp(0.76rem, 1.8vmin, 1.22rem) * var(--font-scale)), 4.6cqw);
+  }
+  .metric-card .stat-hero .temp-value {
+    font-size: min(calc(clamp(1.25rem, 3.8vmin, 2.55rem) * var(--font-scale)), 9cqw);
+  }
 }

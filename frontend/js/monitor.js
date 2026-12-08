@@ -30,7 +30,7 @@
     cpuTemp: document.getElementById("cpu-temp"),
     cpuFreq: document.getElementById("cpu-freq"),
     cpuUsage: document.getElementById("cpu-usage"),
-    cpuLoadTxt: document.getElementById("cpu-load-txt"),
+    cpuPower: document.getElementById("cpu-power"),
     cpuCores: document.getElementById("cpu-cores"),
     cpuArc: document.getElementById("cpu-arc"),
     cpuBar: document.getElementById("cpu-bar"),
@@ -38,6 +38,7 @@
     chartCpu: document.getElementById("chart-cpu"),
 
     gpuTemp: document.getElementById("gpu-temp"),
+    gpuTempSub: document.getElementById("gpu-temp-sub"),
     gpuVram: document.getElementById("gpu-vram"),
     gpuClock: document.getElementById("gpu-clock"),
     gpuPower: document.getElementById("gpu-power"),
@@ -78,6 +79,8 @@
 
     netDown: document.getElementById("net-down"),
     netUp: document.getElementById("net-up"),
+    netPing: document.getElementById("net-ping"),
+    netBox: document.querySelector(".net-box"),
     netUnitDown: document.getElementById("net-unit-down"),
     netUnitUp: document.getElementById("net-unit-up"),
 
@@ -490,11 +493,31 @@
     circleEl.style.strokeDashoffset = offset.toFixed(2);
   }
 
-  function applyTempClass(node, temp) {
+  // Mesmos limites do Alerta Térmico do painel: vermelho no limite, amarelo 10 °C antes.
+  function tempLevel(temp, limit) {
+    if (typeof temp !== "number") return "";
+    if (temp >= limit) return "critical";
+    if (temp >= limit - 10) return "hot";
+    return "";
+  }
+
+  function applyTempClass(node, temp, limit) {
     node.classList.remove("hot", "critical");
-    if (typeof temp !== "number") return;
-    if (temp >= 85) node.classList.add("critical");
-    else if (temp >= 72) node.classList.add("hot");
+    const level = tempLevel(temp, limit);
+    if (level) node.classList.add(level);
+  }
+
+  function escapeHtml(text) {
+    return String(text ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  }
+
+  function alertLimits() {
+    return {
+      cpu: Number(config.alert_cpu_temp ?? 85),
+      gpu: Number(config.alert_gpu_temp ?? 82),
+      hotspot: Number(config.alert_gpu_hotspot ?? 95),
+      disk: Number(config.alert_disk_temp ?? 70),
+    };
   }
 
   function drawSparkline(canvas, data, accentColor, maxVal = 100) {
@@ -847,18 +870,21 @@
     el.clockDate.textContent = m.date || "";
     if (m.uptime) el.uptime.textContent = m.uptime;
 
+    const lim = alertLimits();
+    const fmtW = (w) => (typeof w === "number" ? `${Math.round(w)} W` : "-- W");
+
     // CPU
     const cpu = m.cpu || {};
     const cpuPct = Math.round(cpu.usage ?? 0);
     setGaugeText(el.cpuUsage, cpuPct);
-    el.cpuLoadTxt.textContent = `${cpuPct}%`;
+    if (el.cpuPower) el.cpuPower.textContent = fmtW(cpu.power_w);
     el.cpuBar.style.width = `${Math.min(100, Math.max(0, cpuPct))}%`;
     setArc(el.cpuArc, cpuPct);
     el.cpuTemp.textContent = typeof cpu.temp === "number" ? `${Math.round(cpu.temp)}°C` : "--°C";
-    applyTempClass(el.cpuTemp, cpu.temp);
+    applyTempClass(el.cpuTemp, cpu.temp, lim.cpu);
     el.cpuFreq.textContent = typeof cpu.freq_ghz === "number" ? `${cpu.freq_ghz.toFixed(1)} GHz` : "-- GHz";
     if (cpu.cores || cpu.threads) {
-      el.cpuCores.textContent = `${cpu.cores}C / ${cpu.threads}T`;
+      el.cpuCores.textContent = `${cpu.cores}C/${cpu.threads}T`;
     }
 
     // GPU
@@ -868,10 +894,18 @@
     el.gpuBar.style.width = `${Math.min(100, Math.max(0, gpuPct))}%`;
     setArc(el.gpuArc, gpuPct);
     el.gpuTemp.textContent = typeof gpu.temp === "number" ? `${Math.round(gpu.temp)}°C` : "--°C";
-    applyTempClass(el.gpuTemp, gpu.temp);
+    applyTempClass(el.gpuTemp, gpu.temp, lim.gpu);
+    if (el.gpuTempSub) {
+      // Hot spot = ponto mais quente do chip; é ele que faz a GPU reduzir o clock.
+      const parts = [];
+      if (typeof gpu.hotspot_temp === "number") parts.push(`HS ${Math.round(gpu.hotspot_temp)}°`);
+      if (typeof gpu.mem_temp === "number") parts.push(`MEM ${Math.round(gpu.mem_temp)}°`);
+      el.gpuTempSub.textContent = parts.join(" · ");
+      applyTempClass(el.gpuTempSub, gpu.hotspot_temp, lim.hotspot);
+    }
     el.gpuVram.textContent = gpu.vram_used_mb ? `${gpu.vram_used_mb}M` : "-- M";
     el.gpuClock.textContent = gpu.clock_mhz ? `${gpu.clock_mhz} MHz` : "-- MHz";
-    el.gpuPower.textContent = typeof gpu.power_w === "number" ? `${Math.round(gpu.power_w)} W` : "-- W";
+    el.gpuPower.textContent = fmtW(gpu.power_w);
 
     // RAM
     const ram = m.ram || {};
@@ -902,11 +936,15 @@
         const pct = Math.min(100, Math.max(0, Math.round(d.usage ?? 0)));
         const usedG = Math.round(d.used_gb ?? 0);
         const totalG = Math.round(d.total_gb ?? 0);
+        const temp = typeof d.temp === "number"
+          ? `<span class="disk-entry-temp ${tempLevel(d.temp, lim.disk)}">${Math.round(d.temp)}°C</span>`
+          : `<span class="disk-entry-temp"></span>`;
         return `
           <div class="disk-entry">
             <div class="disk-entry-top">
               <span class="disk-entry-id">${d.id}</span>
               <span class="disk-entry-gb">${usedG}/${totalG}G</span>
+              ${temp}
               <span class="disk-entry-pct">${pct}%</span>
             </div>
             <div class="mini-bar-track">
@@ -1044,24 +1082,29 @@
     // Power (Watts) & Fans (RPM)
     if (m.power_fans && el.pfTotal) {
       const pf = m.power_fans;
-      el.pfTotal.textContent = typeof pf.total_w === "number" ? `${Math.round(pf.total_w)} W` : "-- W";
-      if (el.pfCpuW) el.pfCpuW.textContent = typeof pf.cpu_w === "number" ? `${Math.round(pf.cpu_w)} W` : "-- W";
-      if (el.pfGpuW) el.pfGpuW.textContent = typeof pf.gpu_w === "number" ? `${Math.round(pf.gpu_w)} W` : "-- W";
+      el.pfTotal.textContent = fmtW(pf.total_w);
+      if (el.pfCpuW) el.pfCpuW.textContent = fmtW(pf.cpu_w);
+      if (el.pfGpuW) el.pfGpuW.textContent = fmtW(pf.gpu_w);
       if (el.pfFansList) {
         const fans = Array.isArray(pf.fans) ? pf.fans : [];
+        const names = config.fan_labels || {};
         el.pfFansList.innerHTML = fans.length
-          ? fans.map((f) => `<span class="pf-fan-item">${f.label}<strong>${f.rpm} RPM</strong></span>`).join("")
+          ? fans.map((f) => `<span class="pf-fan-item">${escapeHtml(names[f.id] || f.label)}<strong>${f.rpm} RPM</strong></span>`).join("")
           : `<span class="pf-fan-item">Sem leitura de fans (abra como administrador)</span>`;
       }
     }
 
     // Thermal Overheat Visual Alert
     if (config.alert_enabled !== false) {
-      const cpuLim = Number(config.alert_cpu_temp ?? 85);
-      const gpuLim = Number(config.alert_gpu_temp ?? 82);
       const alerts = [];
-      if (typeof cpu.temp === "number" && cpu.temp >= cpuLim) alerts.push(`CPU ${Math.round(cpu.temp)}°C`);
-      if (typeof gpu.temp === "number" && gpu.temp >= gpuLim) alerts.push(`GPU ${Math.round(gpu.temp)}°C`);
+      if (typeof cpu.temp === "number" && cpu.temp >= lim.cpu) alerts.push(`CPU ${Math.round(cpu.temp)}°C`);
+      if (typeof gpu.temp === "number" && gpu.temp >= lim.gpu) alerts.push(`GPU ${Math.round(gpu.temp)}°C`);
+      if (typeof gpu.hotspot_temp === "number" && gpu.hotspot_temp >= lim.hotspot) {
+        alerts.push(`GPU HOT SPOT ${Math.round(gpu.hotspot_temp)}°C`);
+      }
+      allDisks.forEach((d) => {
+        if (typeof d.temp === "number" && d.temp >= lim.disk) alerts.push(`${d.id} ${Math.round(d.temp)}°C`);
+      });
       const isHot = alerts.length > 0;
       el.body.classList.toggle("thermal-overheat", isHot);
       if (el.thermalAlert) {
@@ -1130,6 +1173,15 @@
     } else {
       el.netDown.textContent = Number(net.down_mbs ?? 0).toFixed(1);
       el.netUp.textContent = Number(net.up_mbs ?? 0).toFixed(1);
+    }
+    if (el.netBox && el.netPing) {
+      const pingOn = Boolean(String(config.ping_host || "").trim());
+      el.netBox.classList.toggle("has-ping", pingOn);
+      const ms = net.ping_ms;
+      el.netPing.textContent = typeof ms === "number" ? String(ms) : "--";
+      // Até 60 ms é bom para jogar; acima de 120 ms já se sente o atraso.
+      el.netPing.classList.toggle("hot", typeof ms === "number" && ms > 60 && ms <= 120);
+      el.netPing.classList.toggle("critical", typeof ms !== "number" || ms > 120);
     }
 
     // Update rolling sparklines

@@ -48,12 +48,13 @@
   - Exibe **FPS atual**, **Frametime (`ms`)**, **MIN / AVG / MAX**, **1% LOW**, **0.1% LOW** e **gráfico de Frametime ao vivo** com `↑máx` / `↓mín` ao lado do `ms`.
   - Opção **Só mostrar FPS em jogo** + modo **Simular Jogo (Demo FPS)**.
 - **CPU, GPU, RAM, Multi-Disco & Rede:**
-  - **CPU:** uso % (com fonte auto-ajustável dentro do anel para 1, 2 ou 3 dígitos), clock real (`GHz`), núcleos/threads e temperatura exata lidos pelo próprio app no **Windows** (ou sensores nativos no **Linux**).
-  - **GPU:** uso %, temperatura (`°C`), VRAM, clock (`MHz`) e consumo em Watts (NVIDIA, AMD e Intel pelos sensores embutidos; no Linux, NVIDIA via `nvidia-smi`).
+  - **CPU:** uso % (com fonte auto-ajustável dentro do anel para 1, 2 ou 3 dígitos), clock real (`GHz`), núcleos/threads, consumo em Watts e temperatura exata lidos pelo próprio app no **Windows** (ou sensores nativos no **Linux**).
+  - **GPU:** uso %, temperatura (`°C`) + **Hot Spot** e **memória** (`HS 75° · MEM 68°`), VRAM, clock (`MHz`) e consumo em Watts (NVIDIA, AMD e Intel pelos sensores embutidos; no Linux, NVIDIA via `nvidia-smi`).
   - **RAM:** uso %, GB/MB utilizados e memória livre.
-  - **Armazenamento Multi-Disco:** escolha exatamente quais SSDs/HDs (`C:`, `D:`, `E:`, ...) exibir + taxa de leitura/escrita em tempo real (`R/W MB/s`).
+  - **Armazenamento Multi-Disco:** escolha exatamente quais SSDs/HDs (`C:`, `D:`, `E:`, ...) exibir, com a **temperatura de cada SSD/NVMe**, + taxa de leitura/escrita em tempo real (`R/W MB/s`).
+  - **Ping (`ms`):** latência até um servidor que você escolhe (padrão `1.1.1.1`; deixe vazio para desligar), no bloco de Rede. Fica amarelo acima de 60 ms e vermelho acima de 120 ms.
   - **Top Processos (`CPU` / `RAM`):** bloco ao vivo com os apps que mais consomem CPU ou RAM (alternável com 1 toque).
-  - **Energia & Fans (`Watts` + `RPM`):** mostra consumo de CPU, GPU, Total em Watts e rotação das ventoinhas da placa-mãe.
+  - **Energia & Fans (`Watts` + `RPM`):** mostra consumo de CPU, GPU, Total em Watts e rotação das ventoinhas da placa-mãe e da GPU, com **nomes que você define** no painel (`Frontal`, `Radiador`...).
 
 ### 🎛️ Mini Stream Deck Touch & Mídia Modular *(Windows)*
 - **Mini Stream Deck na Echo Show:**
@@ -72,7 +73,7 @@
 - **Múltiplas Telas com Swipe Touch:** crie quantas páginas quiser (ex.: *Gaming*, *Mídia & Stream Deck*, *Sensores*) e alterne deslizando o dedo na Echo Show!
 - **Perfis de Layout Salvos:** salve presets do Modo Estúdio (ex.: *Layout Tarkov*, *Layout Trabalho*) e troque em 1 clique.
 - **Auto-Profile por Jogo:** troque automaticamente de tema (e layout) quando abrir um jogo específico e volte ao tema normal quando fechar!
-- **Alertas Térmicos (`OVERHEAT`):** defina limites de CPU/GPU (ex.: `85°C` / `82°C`) e a borda do monitor pulsa em vermelho com aviso visual.
+- **Alertas Térmicos (`OVERHEAT`):** defina limites de CPU, GPU, Hot Spot da GPU e SSDs (ex.: `85°C` / `82°C` / `95°C` / `70°C`). Cada número fica amarelo 10 °C antes do limite e vermelho ao atingi-lo, e a borda do monitor pulsa em vermelho com aviso visual.
 - **Modo Noturno Automático (Auto-Dim):** reduz o brilho automaticamente na janela de horário escolhida (ex.: `23:00` – `07:00`).
 
 ### 🎨 40 Temas Prontos + Gerador Automático de Cores + Vídeo de Fundo
@@ -175,7 +176,6 @@ Para gerar builds multiplataforma (**Windows + Linux + macOS**) automaticamente 
 git tag vX.Y.Z
 git push origin vX.Y.Z
 ```
-
 ---
 
 ## ☕ Apoie o Projeto

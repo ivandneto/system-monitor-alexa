@@ -7,10 +7,19 @@ from typing import Any
 from backend.sensors import fps
 from backend.sensors.embedded import LhmReader
 from backend.sensors.nvidia import NvidiaSmi
+from backend.sensors.ping import Pinger
 from backend.sensors.presentmon import PresentMonFps
 from backend.sensors.system import SystemStats
 
-_NO_EMBEDDED: dict[str, Any] = {"cpu_temp": None, "cpu_power": None, "cpu_clock_mhz": None, "gpu": None, "fans": []}
+_NO_EMBEDDED: dict[str, Any] = {
+    "cpu_temp": None,
+    "cpu_power": None,
+    "cpu_clock_mhz": None,
+    "gpu": None,
+    "fans": [],
+    "storage": [],
+}
+MAX_FANS = 8
 
 
 def _empty_gpu() -> dict[str, Any]:
@@ -22,14 +31,35 @@ def _empty_gpu() -> dict[str, Any]:
         "vram_total_mb": 0,
         "clock_mhz": None,
         "power_w": None,
+        "hotspot_temp": None,
+        "mem_temp": None,
+        "fan_rpm": None,
+        "fan_pct": None,
     }
 
 
+def disk_temps(storage: list[dict[str, Any]]) -> dict[str, float]:
+    """Letra da unidade -> temperatura do disco físico onde ela está."""
+    temps: dict[str, float] = {}
+    for dev in storage:
+        if dev.get("temp") is None:
+            continue
+        for letter in dev.get("drives") or []:
+            temps[letter.upper()] = dev["temp"]
+    return temps
+
+
 class HardwareCollector:
-    def __init__(self, embedded: LhmReader | None = None, presentmon: PresentMonFps | None = None) -> None:
+    def __init__(
+        self,
+        embedded: LhmReader | None = None,
+        presentmon: PresentMonFps | None = None,
+        pinger: Pinger | None = None,
+    ) -> None:
         self.system = SystemStats()
         self._embedded = embedded
         self._presentmon = presentmon
+        self._pinger = pinger
         self._nvidia = NvidiaSmi()
         self._fps = fps.FpsTracker()
 
@@ -57,10 +87,16 @@ class HardwareCollector:
         cpu["temp"] = embedded["cpu_temp"] if embedded["cpu_temp"] is not None else self.system.native_cpu_temp()
         if embedded["cpu_clock_mhz"]:
             cpu["freq_ghz"] = round(embedded["cpu_clock_mhz"] / 1000.0, 2)
+        cpu["power_w"] = embedded["cpu_power"]
 
         gpu = self._gpu(embedded["gpu"])
         cpu_w, gpu_w = embedded["cpu_power"], gpu.get("power_w")
         disk, disks = self.system.disks()
+        temps = disk_temps(embedded["storage"])
+        for d in disks:
+            d["temp"] = temps.get(str(d.get("id", "")).upper())
+        net = self.system.net()
+        net["ping_ms"] = self._pinger.latest_ms if self._pinger else None
         values = self._embedded.values if self._embedded else {}
         now = datetime.now()
 
@@ -73,7 +109,7 @@ class HardwareCollector:
             "cpu": cpu,
             "gpu": gpu,
             "ram": self.system.ram(),
-            "net": self.system.net(),
+            "net": net,
             "disk": disk,
             "disks": disks,
             "fps": self._fps_block(demo_fps),
@@ -83,7 +119,7 @@ class HardwareCollector:
                 "cpu_w": cpu_w,
                 "gpu_w": gpu_w,
                 "total_w": round((cpu_w or 0.0) + (gpu_w or 0.0), 1) if cpu_w is not None or gpu_w is not None else None,
-                "fans": embedded["fans"][:6],
+                "fans": embedded["fans"][:MAX_FANS],
             },
             "sources": {
                 "embedded_sensors": embedded["cpu_temp"] is not None,

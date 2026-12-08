@@ -61,6 +61,10 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "alert_enabled": True,
     "alert_cpu_temp": 85,
     "alert_gpu_temp": 82,
+    "alert_gpu_hotspot": 95,
+    "alert_disk_temp": 70,
+    "ping_host": "1.1.1.1",
+    "fan_labels": {},
     "night_mode_enabled": False,
     "night_start": "23:00",
     "night_end": "07:00",
@@ -112,6 +116,11 @@ def save_config(data: dict[str, Any]) -> dict[str, Any]:
         merged["rotation"] = 0
     if merged.get("net_unit") not in ("MB/s", "Mbps"):
         merged["net_unit"] = "MB/s"
+    merged["ping_host"] = str(merged.get("ping_host") or "").strip()[:253]
+    labels = merged.get("fan_labels")
+    merged["fan_labels"] = (
+        {str(k): str(v).strip()[:24] for k, v in labels.items() if str(v).strip()} if isinstance(labels, dict) else {}
+    )
 
     CONFIG_PATH.write_text(
         json.dumps(merged, indent=2, ensure_ascii=False),

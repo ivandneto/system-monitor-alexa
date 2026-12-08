@@ -730,3 +730,25 @@ body {
     border-bottom: 1px solid var(--ui-border);
   }
 }
+
+/* Nomes dos fans */
+.fan-names {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fan-name-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+}
+
+.fan-name-row span {
+  color: var(--ui-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

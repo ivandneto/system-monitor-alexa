@@ -40,7 +40,7 @@ logging.basicConfig(
 
 log = logging.getLogger("system_monitor.tray")
 
-from backend.host import get_local_ip, is_admin  # noqa: E402  (leve: decide a elevação antes do resto)
+from backend.host import get_local_ip, is_admin, pawnio_installed  # noqa: E402  (leve: decide a elevação antes do resto)
 
 
 def _relaunch_elevated() -> bool:
@@ -199,7 +199,7 @@ def ensure_pawnio_driver() -> None:
     """Instala o driver PawnIO (necessário para ler a CPU e a placa-mãe) na primeira execução."""
     if os.name != "nt" or not is_admin():
         return
-    if subprocess.run(["sc", "query", "PawnIO"], capture_output=True, creationflags=CREATE_NO_WINDOW).returncode == 0:
+    if pawnio_installed():
         return
     setup = VENDOR_DIR / "PawnIO_setup.exe"
     if not setup.exists():

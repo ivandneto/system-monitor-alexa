@@ -246,6 +246,18 @@
               <span>Discos / SSDs para Exibir</span>
               <div class="check-row" id="disk-selector"></div>
             </div>
+
+            <label class="field" style="margin-top: 6px;">
+              <span>Ping: servidor medido (deixe vazio para desligar)</span>
+              <input type="text" id="cfg-ping-host" placeholder="1.1.1.1" maxlength="253" />
+            </label>
+
+            <div class="field" style="margin-top: 6px;">
+              <span>Nomes dos Fans (como aparecem no HUD)</span>
+              <div class="fan-names" id="fan-names">
+                <p class="hint">Nenhum fan lido ainda. Abra o app como administrador.</p>
+              </div>
+            </div>
           </div>
         </section>
 
@@ -436,6 +448,17 @@
                 <input type="number" id="cfg-alert-gpu" min="50" max="110" value="82" />
               </label>
             </div>
+            <div class="two-col">
+              <label class="field">
+                <span>Limite Hot Spot GPU (°C)</span>
+                <input type="number" id="cfg-alert-hotspot" min="60" max="115" value="95" />
+              </label>
+              <label class="field">
+                <span>Limite SSD / HD (°C)</span>
+                <input type="number" id="cfg-alert-disk" min="40" max="90" value="70" />
+              </label>
+            </div>
+            <p class="hint">O número fica amarelo 10 °C antes do limite e vermelho ao atingi-lo.</p>
 
             <label class="check-item" style="margin-top: 6px;">
               <input type="checkbox" id="cfg-night-enabled" />

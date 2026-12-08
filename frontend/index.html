@@ -113,7 +113,7 @@
               <span class="hw-tag">CPU</span>
               <span class="hw-name" id="cpu-label">Ryzen 7 - 5700X</span>
             </div>
-            <span class="chip-stat" id="cpu-cores">-- C / -- T</span>
+            <span class="chip-stat" id="cpu-power">-- W</span>
           </div>
 
           <div class="card-body">
@@ -139,8 +139,8 @@
                   <span class="sub-value" id="cpu-freq">-- GHz</span>
                 </div>
                 <div class="stat-mini">
-                  <span class="stat-label">LOAD</span>
-                  <span class="sub-value" id="cpu-load-txt">0%</span>
+                  <span class="stat-label">NÚCLEOS</span>
+                  <span class="sub-value" id="cpu-cores">--C/--T</span>
                 </div>
               </div>
             </div>
@@ -181,6 +181,7 @@
               <div class="stat-hero">
                 <span class="stat-label">TEMP</span>
                 <span class="temp-value" id="gpu-temp">--°C</span>
+                <span class="temp-sub" id="gpu-temp-sub"></span>
               </div>
               <div class="stat-mini-grid">
                 <div class="stat-mini">
@@ -273,6 +274,11 @@
           <div class="net-row">
             <span class="net-label">▲ UPLOAD</span>
             <span class="net-val"><span id="net-up">0.0</span> <small id="net-unit-up">MB/s</small></span>
+          </div>
+          <div class="net-divider net-ping-part"></div>
+          <div class="net-row net-ping-part">
+            <span class="net-label">◆ PING</span>
+            <span class="net-val net-ping-val"><span id="net-ping">--</span> <small>ms</small></span>
           </div>
         </div>
       </footer>

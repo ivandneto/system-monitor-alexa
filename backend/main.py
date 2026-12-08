@@ -15,9 +15,10 @@ from fastapi.staticfiles import StaticFiles
 from backend import backgrounds, media, themes
 from backend.audio_deck import execute_deck_action, get_audio_state, set_master_volume
 from backend.config import APP_VERSION, GITHUB_REPO_URL, RESOURCE_DIR, VENDOR_DIR, load_config, save_config
-from backend.host import IS_WINDOWS, get_local_ip, is_admin
+from backend.host import IS_WINDOWS, get_local_ip, is_admin, pawnio_installed
 from backend.sensors.collector import HardwareCollector
 from backend.sensors.embedded import LhmReader
+from backend.sensors.ping import Pinger
 from backend.sensors.presentmon import PresentMonFps
 
 FRONTEND_DIR = RESOURCE_DIR / "frontend"
@@ -63,7 +64,8 @@ manager = ConnectionManager()
 current_config: dict[str, Any] = load_config()
 embedded_sensors = LhmReader(VENDOR_DIR / "lhm") if IS_WINDOWS else None
 presentmon = PresentMonFps(VENDOR_DIR / "PresentMon.exe") if IS_WINDOWS else None
-collector = HardwareCollector(embedded=embedded_sensors, presentmon=presentmon)
+pinger = Pinger(str(current_config.get("ping_host", "")))
+collector = HardwareCollector(embedded=embedded_sensors, presentmon=presentmon, pinger=pinger)
 now_playing = media.NowPlaying()
 latest_metrics: dict[str, Any] = {}
 last_client_viewport: dict[str, Any] | None = None
@@ -131,6 +133,7 @@ async def lifespan(_app: FastAPI):
     loop.set_exception_handler(quiet_connection_reset)
     if presentmon:
         presentmon.start()
+    pinger.start()
     task = asyncio.create_task(metrics_loop())
     try:
         yield
@@ -140,6 +143,7 @@ async def lifespan(_app: FastAPI):
             await task
         except asyncio.CancelledError:
             pass
+        pinger.stop()
         if presentmon:
             await asyncio.to_thread(presentmon.stop)
         if embedded_sensors:
@@ -212,6 +216,8 @@ async def api_info() -> JSONResponse:
             "connected_clients": len(manager.active),
             "sources": latest_metrics.get("sources", {}),
             "is_admin": is_admin(),
+            "pawnio_installed": pawnio_installed(),
+            "fans": latest_metrics.get("power_fans", {}).get("fans", []),
             "disks": latest_metrics.get("disks", []),
             "client_viewport": last_client_viewport,
         }
@@ -281,6 +287,7 @@ async def api_get_config() -> JSONResponse:
 async def api_update_config(payload: dict[str, Any]) -> JSONResponse:
     global current_config
     current_config = save_config(payload)
+    pinger.set_host(str(current_config.get("ping_host", "")))
     await manager.broadcast({"type": "config", "data": current_config})
     return JSONResponse(current_config)
 

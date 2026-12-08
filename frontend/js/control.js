@@ -72,6 +72,10 @@
     cfgAlertEnabled: document.getElementById("cfg-alert-enabled"),
     cfgAlertCpu: document.getElementById("cfg-alert-cpu"),
     cfgAlertGpu: document.getElementById("cfg-alert-gpu"),
+    cfgAlertHotspot: document.getElementById("cfg-alert-hotspot"),
+    cfgAlertDisk: document.getElementById("cfg-alert-disk"),
+    cfgPingHost: document.getElementById("cfg-ping-host"),
+    fanNames: document.getElementById("fan-names"),
     cfgNightEnabled: document.getElementById("cfg-night-enabled"),
     cfgNightStart: document.getElementById("cfg-night-start"),
     cfgNightEnd: document.getElementById("cfg-night-end"),
@@ -141,6 +145,7 @@
   let availableDisks = [];
   let sensorCatalog = [];
   let lastDiskKey = "";
+  let lastFanKey = "";
 
   const DEFAULT_STUDIO_BLOCKS = [
     { id: "blk-header", type: "clock", x: 2, y: 2, w: 96, h: 11 },
@@ -218,6 +223,9 @@
     if (els.cfgAlertEnabled) els.cfgAlertEnabled.checked = cfg.alert_enabled !== false;
     if (els.cfgAlertCpu) els.cfgAlertCpu.value = String(cfg.alert_cpu_temp ?? 85);
     if (els.cfgAlertGpu) els.cfgAlertGpu.value = String(cfg.alert_gpu_temp ?? 82);
+    if (els.cfgAlertHotspot) els.cfgAlertHotspot.value = String(cfg.alert_gpu_hotspot ?? 95);
+    if (els.cfgAlertDisk) els.cfgAlertDisk.value = String(cfg.alert_disk_temp ?? 70);
+    if (els.cfgPingHost) els.cfgPingHost.value = cfg.ping_host ?? "";
     if (els.cfgNightEnabled) els.cfgNightEnabled.checked = Boolean(cfg.night_mode_enabled);
     if (els.cfgNightStart) els.cfgNightStart.value = cfg.night_start || "23:00";
     if (els.cfgNightEnd) els.cfgNightEnd.value = cfg.night_end || "07:00";
@@ -264,6 +272,9 @@
       alert_enabled: els.cfgAlertEnabled ? els.cfgAlertEnabled.checked : true,
       alert_cpu_temp: els.cfgAlertCpu ? Number(els.cfgAlertCpu.value || 85) : 85,
       alert_gpu_temp: els.cfgAlertGpu ? Number(els.cfgAlertGpu.value || 82) : 82,
+      alert_gpu_hotspot: els.cfgAlertHotspot ? Number(els.cfgAlertHotspot.value || 95) : 95,
+      alert_disk_temp: els.cfgAlertDisk ? Number(els.cfgAlertDisk.value || 70) : 70,
+      ping_host: els.cfgPingHost ? els.cfgPingHost.value.trim() : "1.1.1.1",
       night_mode_enabled: els.cfgNightEnabled ? els.cfgNightEnabled.checked : false,
       night_start: els.cfgNightStart ? els.cfgNightStart.value : "23:00",
       night_end: els.cfgNightEnd ? els.cfgNightEnd.value : "07:00",
@@ -455,15 +466,28 @@
         el.classList.toggle("ok", Boolean(ok));
       };
       badge(els.badgeGpu, "GPU", src.gpu, "OK", "SEM LEITURA");
-      badge(els.badgeCpu, "CPU", src.embedded_sensors, "OK", "SEM LEITURA");
+      const noDriver = info.is_admin && info.pawnio_installed === false;
+      badge(els.badgeCpu, "CPU", src.embedded_sensors, "OK", noDriver ? "SEM DRIVER" : "SEM LEITURA");
       badge(els.badgeFps, "FPS", src.presentmon, "ATIVO");
       badge(els.badgeAdmin, "Admin", info.is_admin, "SIM", "NÃO");
 
       const hint = document.getElementById("sensor-hint");
       if (hint) {
-        hint.textContent = info.is_admin
-          ? "Os sensores são lidos pelo próprio app: nenhum programa extra precisa ficar aberto."
-          : "Abra o app como administrador (aceite o aviso do Windows ao iniciar) para ver temperatura e watts da CPU, fans e FPS.";
+        if (!info.is_admin) {
+          hint.textContent = "Abra o app como administrador (aceite o aviso do Windows ao iniciar) para ver temperatura e watts da CPU, fans, SSDs e FPS.";
+        } else if (noDriver) {
+          hint.textContent = "O driver PawnIO não está instalado, então a CPU e os fans ficam sem leitura. Feche o app pela bandeja e abra de novo: ele instala o driver sozinho.";
+        } else {
+          hint.textContent = "Os sensores são lidos pelo próprio app: nenhum programa extra precisa ficar aberto.";
+        }
+      }
+
+      if (Array.isArray(info.fans)) {
+        const key = info.fans.map((f) => f.id).join(",");
+        if (key !== lastFanKey) {
+          lastFanKey = key;
+          renderFanNames(info.fans);
+        }
       }
 
       if (Array.isArray(info.disks) && info.disks.length > 0) {
@@ -486,6 +510,34 @@
         }
       }
     } catch (_err) {}
+  }
+
+  function renderFanNames(fans) {
+    if (!els.fanNames || fans.length === 0) return;
+    const labels = currentConfig.fan_labels || {};
+    els.fanNames.innerHTML = "";
+    fans.forEach((f) => {
+      const row = document.createElement("label");
+      row.className = "fan-name-row";
+      const tag = document.createElement("span");
+      tag.textContent = `${f.label} · ${f.rpm} RPM`;
+      const input = document.createElement("input");
+      input.type = "text";
+      input.maxLength = 24;
+      input.placeholder = f.label;
+      input.value = labels[f.id] || "";
+      input.addEventListener("change", () => {
+        const next = Object.assign({}, currentConfig.fan_labels || {});
+        const name = input.value.trim();
+        if (name) next[f.id] = name;
+        else delete next[f.id];
+        currentConfig.fan_labels = next;
+        pushConfigDebounced(true);
+      });
+      row.appendChild(tag);
+      row.appendChild(input);
+      els.fanNames.appendChild(row);
+    });
   }
 
   function renderDiskSelector() {
@@ -1048,7 +1100,10 @@
   }
 
   // --- Thermal Alerts & Night Mode ---
-  [els.cfgAlertEnabled, els.cfgAlertCpu, els.cfgAlertGpu, els.cfgNightEnabled, els.cfgNightStart, els.cfgNightEnd].forEach((inp) => {
+  [
+    els.cfgAlertEnabled, els.cfgAlertCpu, els.cfgAlertGpu, els.cfgAlertHotspot, els.cfgAlertDisk,
+    els.cfgPingHost, els.cfgNightEnabled, els.cfgNightStart, els.cfgNightEnd,
+  ].forEach((inp) => {
     if (inp) inp.addEventListener("change", () => pushConfigDebounced(true));
   });
   if (els.cfgNightBrightness) {

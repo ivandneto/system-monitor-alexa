@@ -20,6 +20,19 @@ def is_admin() -> bool:
         return False
 
 
+def pawnio_installed() -> bool:
+    """O driver PawnIO (necessário para ler CPU e placa-mãe) está registrado como serviço?"""
+    if not IS_WINDOWS:
+        return False
+    try:
+        import winreg
+
+        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"SYSTEM\CurrentControlSet\Services\PawnIO"):
+            return True
+    except OSError:
+        return False
+
+
 def get_local_ip() -> str:
     """IPv4 do PC na rede local (o endereço que a Echo Show acessa)."""
     try:
