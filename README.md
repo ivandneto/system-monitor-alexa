@@ -44,16 +44,16 @@
 ### 🎮 Telemetria Gamer & Hardware em Tempo Real
 - **100% Local (LAN) via WebSocket:** conecta direto no IP do seu PC (`10–50 ms` de latência), sem depender de servidores externos.
 - **Barra Gamer de FPS & Frametime *(Windows)*:**
-  - Detecta o jogo aberto (**`▶ ESCAPEFROMTARKOV`**, **`▶ VALHEIM`**, **`▶ CYBERPUNK2077`**) via **RTSS (RivaTuner Statistics Server)** com fallback automático para **HWiNFO PresentMon**.
+  - Detecta o jogo em primeiro plano (**`▶ ESCAPEFROMTARKOV`**, **`▶ VALHEIM`**, **`▶ CYBERPUNK2077`**) com o **PresentMon embutido**: sem RTSS, sem overlay e sem injetar nada no jogo (seguro com anti-cheat).
   - Exibe **FPS atual**, **Frametime (`ms`)**, **MIN / AVG / MAX**, **1% LOW**, **0.1% LOW** e **gráfico de Frametime ao vivo** com `↑máx` / `↓mín` ao lado do `ms`.
   - Opção **Só mostrar FPS em jogo** + modo **Simular Jogo (Demo FPS)**.
 - **CPU, GPU, RAM, Multi-Disco & Rede:**
-  - **CPU:** uso % (com fonte auto-ajustável dentro do anel para 1, 2 ou 3 dígitos), frequência (`GHz`), núcleos/threads e temperatura exata via **HWiNFO**, **LibreHardwareMonitor** ou sensores nativos no **Linux**.
-  - **GPU:** uso %, temperatura (`°C`), VRAM, clock (`MHz`) e consumo em Watts (nativo **NVIDIA** via `nvidia-smi` + fallback HWiNFO/LHM).
+  - **CPU:** uso % (com fonte auto-ajustável dentro do anel para 1, 2 ou 3 dígitos), clock real (`GHz`), núcleos/threads e temperatura exata lidos pelo próprio app no **Windows** (ou sensores nativos no **Linux**).
+  - **GPU:** uso %, temperatura (`°C`), VRAM, clock (`MHz`) e consumo em Watts (**NVIDIA** via `nvidia-smi`; AMD e Intel pelos sensores embutidos).
   - **RAM:** uso %, GB/MB utilizados e memória livre.
   - **Armazenamento Multi-Disco:** escolha exatamente quais SSDs/HDs (`C:`, `D:`, `E:`, ...) exibir + taxa de leitura/escrita em tempo real (`R/W MB/s`).
   - **Top Processos (`CPU` / `RAM`):** bloco ao vivo com os apps que mais consomem CPU ou RAM (alternável com 1 toque).
-  - **Energia & Fans (`Watts` + `RPM`):** mostra consumo de CPU, GPU, Total em Watts e rotação das ventoinhas lidas do HWiNFO.
+  - **Energia & Fans (`Watts` + `RPM`):** mostra consumo de CPU, GPU, Total em Watts e rotação das ventoinhas da placa-mãe.
 
 ### 🎛️ Mini Stream Deck Touch & Mídia Modular *(Windows)*
 - **Mini Stream Deck na Echo Show:**
@@ -71,7 +71,7 @@
 - **Inspector de Propriedades por Bloco (`⚙ Inspector`):** clique em qualquer bloco no Preview para customizar individualmente **cor principal/secundária**, **opacidade do fundo**, **tamanho do texto**, **modo flutuante sem borda** e **ligar/desligar elementos internos** dos cards completos de CPU, GPU e RAM (*Cabeçalho, Anel, Temp/Hero, Clock/Stats, Gráfico e Barra*).
 - **Múltiplas Telas com Swipe Touch:** crie quantas páginas quiser (ex.: *Gaming*, *Mídia & Stream Deck*, *Sensores*) e alterne deslizando o dedo na Echo Show!
 - **Perfis de Layout Salvos:** salve presets do Modo Estúdio (ex.: *Layout Tarkov*, *Layout Trabalho*) e troque em 1 clique.
-- **Auto-Profile por Jogo (RTSS):** troque automaticamente de tema (e layout) quando abrir um jogo específico e volte ao tema normal quando fechar!
+- **Auto-Profile por Jogo:** troque automaticamente de tema (e layout) quando abrir um jogo específico e volte ao tema normal quando fechar!
 - **Alertas Térmicos (`OVERHEAT`):** defina limites de CPU/GPU (ex.: `85°C` / `82°C`) e a borda do monitor pulsa em vermelho com aviso visual.
 - **Modo Noturno Automático (Auto-Dim):** reduz o brilho automaticamente na janela de horário escolhida (ex.: `23:00` – `07:00`).
 
@@ -91,16 +91,16 @@
 
 ## 💻 Compatibilidade por Sistema
 
-> A experiência mais completa está no **Windows** (RTSS FPS/Frametime, +390 sensores HWiNFO, Stream Deck, Volume Real/Mic Mute e SMTC). No **Linux** e **macOS**, o dashboard, Modo Estúdio, 40 temas, múltiplas telas e métricas base funcionam normalmente!
+> A experiência mais completa está no **Windows** (FPS/Frametime, temperatura e watts da CPU, fans, Stream Deck, Volume Real/Mic Mute e SMTC), tudo lido pelo próprio app. No **Linux** e **macOS**, o dashboard, Modo Estúdio, 40 temas, múltiplas telas e métricas base funcionam normalmente!
 
 | Recurso | Windows | Linux | macOS |
 | :--- | :---: | :---: | :---: |
 | **HUD Echo Show + WebSocket + 40 Temas + Modo Estúdio + Swipe** | ✅ Completo | ✅ Completo | ✅ Completo |
 | **CPU %, Clock, RAM, Multi-Disco, Rede, Top Processos, Uptime** | ✅ Completo | ✅ Completo | ✅ Completo |
 | **GPU NVIDIA (`nvidia-smi` — %, Temp, VRAM, Clock, Watts)** | ✅ Completo | ✅ Completo | ❌ |
-| **Temperatura da CPU** | ✅ HWiNFO / LHM | ✅ Nativo (`psutil`) | ⚠️ Indisponível |
-| **FPS / Frametime / Nome do Jogo / Auto-Profile (RTSS / HWiNFO)** | ✅ Completo | ❌ | ❌ |
-| **Sensores Livres HWiNFO + Energia/Fans (Watts & RPM)** | ✅ Completo | ❌ | ❌ |
+| **Temperatura e Watts da CPU** | ✅ Embutido (admin) | ✅ Nativo (`psutil`) | ⚠️ Indisponível |
+| **FPS / Frametime / Nome do Jogo / Auto-Profile** | ✅ Embutido (admin) | ❌ | ❌ |
+| **Sensores Avulsos + Energia/Fans (Watts & RPM)** | ✅ Embutido (admin) | ❌ | ❌ |
 | **Tocando Agora (Capa + Timeline) + Volume % + Stream Deck Touch** | ✅ Completo | ❌ | ❌ |
 | **Iniciar com o Sistema (pelo menu da bandeja)** | ✅ Automático | ⚠️ Manual | ⚠️ Manual |
 
@@ -109,8 +109,8 @@
 ## 📦 Instalação Rápida
 
 ### Opção 1 — Executável pronto (Sem precisar instalar Python!)
-1. Baixe a última versão (**`v2.0.0`**) para **Windows (`.exe`)**, **Linux** ou **macOS** na aba **[Releases](https://github.com/ivandneto/system-monitor-alexa/releases)**.
-2. Execute **`SystemMonitorAlexa.exe`** — o ícone aparecerá na bandeja do sistema (perto do relógio) e o **Painel de Controle** abrirá automaticamente no navegador.
+1. Baixe a última versão para **Windows (`.exe`)**, **Linux** ou **macOS** na aba **[Releases](https://github.com/ivandneto/system-monitor-alexa/releases)**.
+2. Execute **`SystemMonitorAlexa.exe`** e aceite o aviso do Windows (UAC) — veja [por que o app pede administrador](#-sensores-no-windows). O ícone aparecerá na bandeja do sistema (perto do relógio) e o **Painel de Controle** abrirá automaticamente no navegador.
 3. *(Opcional)* Clique com o botão direito no ícone da bandeja e marque **`✓ Iniciar com o Windows`**.
 
 ### Opção 2 — Rodando pelo código-fonte (Python 3.11+)
@@ -118,7 +118,7 @@
 git clone https://github.com/ivandneto/system-monitor-alexa.git
 cd system-monitor-alexa
 ```
-- **No Windows:** basta dar duplo clique em **`start.bat`** (cria a `.venv`, instala as dependências e inicia na bandeja do sistema).
+- **No Windows:** basta dar duplo clique em **`start.bat`** (cria a `.venv`, instala as dependências, baixa os componentes de sensores com `tools/fetch_vendor.py` e inicia na bandeja do sistema).
 - **No Linux / macOS:**
 ```bash
 python3 -m venv .venv
@@ -138,6 +138,8 @@ python tray_app.py
 5. Toque uma vez na tela da Echo Show (ou em **`⚡ TOQUE AWAKE`**) para ativar o **Keep Awake** e toque em **`⛶ FULL`** para tela cheia.
 6. O painel detecta automaticamente o modelo e resolução real da sua Echo Show (**Echo Show 5, 8/10, 11, 15/21**) e oferece 4 rotações (`0°`, `90°`, `180°`, `270°`).
 
+> **Segurança:** a Echo Show (e qualquer aparelho da rede) pode ver o painel, controlar mídia e usar os botões do Stream Deck que você cadastrou, mas **alterações de configuração, temas e uploads só são aceitas pelo Painel de Controle no próprio PC**.
+
 > **Firewall do Windows:** se a Echo Show não conseguir acessar o IP do PC, libere a porta `8080` na rede privada executando no PowerShell como Administrador:
 > ```powershell
 > New-NetFirewallRule -DisplayName "System Monitor Alexa" -Direction Inbound -Protocol TCP -LocalPort 8080 -Action Allow -Profile Private
@@ -145,11 +147,21 @@ python tray_app.py
 
 ---
 
-## 🔧 Sensores Recomendados no Windows
+## 🔧 Sensores no Windows
 
-Para extrair 100% da telemetria no Windows:
-- **Temperatura da CPU, Fans (RPM), Watts + 390 sensores extras:** instale o **[HWiNFO](https://www.hwinfo.com/)**, abra como Administrador e ative **Settings → General → Shared Memory Support** *(ou use o Remote Web Server do **LibreHardwareMonitor**)*.
-- **FPS, Frametime, Nome do Jogo & Auto-Profile:** instale o **[RTSS (RivaTuner Statistics Server)](https://www.guru3d.com/download/rtss-rivatuner-statistics-server-download/)**, deixe **`Show On-Screen Display = OFF`** e **`Start with Windows = ON`**.
+Nenhum programa extra precisa ficar aberto: **HWiNFO, RTSS e LibreHardwareMonitor não são mais necessários**. O app traz dentro dele:
+
+| Componente | O que lê | Licença |
+| :--- | :--- | :--- |
+| [LibreHardwareMonitorLib](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) | Temperatura, watts e clock da CPU, fans da placa-mãe, GPU | MPL-2.0 |
+| [PresentMon](https://github.com/GameTechDev/PresentMon) (Intel) | FPS, frametime, 1% / 0.1% low e nome do jogo | MIT |
+| [PawnIO](https://pawnio.eu/) | Driver que permite ler os sensores da CPU e da placa-mãe | GPL-2.0 |
+
+**Por que o app pede administrador:** o Windows só libera a temperatura da CPU (via driver PawnIO) e a captura de frames (via ETW) para processos elevados. Na primeira execução o app instala o driver PawnIO sozinho. Se você recusar o aviso do Windows, o app abre normalmente, mas sem temperatura/watts da CPU, fans e FPS. O painel mostra o status em **Status dos Sensores**.
+
+**Iniciar com o Windows** (menu da bandeja) cria uma tarefa agendada com privilégio elevado, então o app abre no login **sem** pedir confirmação.
+
+Se o HWiNFO (com *Shared Memory Support*) ou o RTSS estiverem abertos, o app também os usa como reserva.
 
 ---
 
@@ -159,11 +171,11 @@ No Windows, basta executar:
 ```bat
 build_exe.bat
 ```
-O executável único será gerado em `dist\SystemMonitorAlexa.exe`.
+O script baixa os componentes de sensores (`tools/fetch_vendor.py`, com verificação SHA-256) e gera o executável único em `dist\SystemMonitorAlexa.exe`.
 Para gerar builds multiplataforma (**Windows + Linux + macOS**) automaticamente no GitHub Actions, basta criar e enviar uma tag:
 ```bash
-git tag v2.0.0
-git push origin v2.0.0
+git tag vX.Y.Z
+git push origin vX.Y.Z
 ```
 
 ---
@@ -189,4 +201,5 @@ O **System Monitor Alexa** é 100% gratuito e open-source. Se ele deixou o seu s
 Este projeto é **100% gratuito, open-source e sem fins lucrativos**, criado por fãs para a comunidade de hardware e jogos.
 
 - O código-fonte é distribuído sob a licença **[MIT](LICENSE)**.
+- O executável para Windows inclui, sem modificações, LibreHardwareMonitorLib ([MPL-2.0](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/blob/master/LICENSE)), PresentMon ([MIT](https://github.com/GameTechDev/PresentMon/blob/main/LICENSE.txt)) e o instalador do PawnIO ([GPL-2.0](https://github.com/namazso/PawnIO)), cada um sob sua própria licença.
 - Personagens, nomes e temas inspirados em *Cyberpunk 2077* e *Cyberpunk: Edgerunners* pertencem à **CD PROJEKT RED**, **Studio Trigger** e **Netflix**, e temas inspirados em *Escape from Tarkov* pertencem à **Battlestate Games**, utilizados exclusivamente como homenagem não-comercial de acordo com diretrizes de conteúdo de fãs (*Fan Content Guidelines*).
