@@ -38,6 +38,36 @@ logging.basicConfig(
     stream=sys.stderr,
 )
 
+log = logging.getLogger("system_monitor.tray")
+
+
+def is_admin() -> bool:
+    if os.name != "nt":
+        return False
+    try:
+        return bool(ctypes.windll.shell32.IsUserAnAdmin())
+    except Exception:
+        return False
+
+
+def _relaunch_elevated() -> bool:
+    """Reabre o app como administrador (aviso UAC). True se a nova instância foi iniciada."""
+    if getattr(sys, "frozen", False):
+        exe, args = sys.executable, sys.argv[1:]
+    else:
+        exe, args = sys.executable, [str(ROOT_DIR / "tray_app.py"), *sys.argv[1:]]
+    params = " ".join(f'"{a}"' for a in args)
+    rc = ctypes.windll.shell32.ShellExecuteW(None, "runas", exe, params, str(ROOT_DIR), 1)
+    return int(rc) > 32
+
+
+# Temperatura/consumo da CPU, fans e FPS exigem administrador. Se o usuário
+# recusar o UAC, o app segue sem esses dados em vez de não abrir.
+if os.name == "nt" and __name__ == "__main__" and not is_admin() and "--no-elevate" not in sys.argv:
+    if _relaunch_elevated():
+        sys.exit(0)
+    log.warning("Elevação recusada: CPU (temperatura/watts), fans e FPS ficarão indisponíveis")
+
 import pystray  # noqa: E402
 import uvicorn  # noqa: E402
 from PIL import Image, ImageDraw  # noqa: E402
@@ -48,22 +78,39 @@ except ImportError:
     winreg = None  # type: ignore
 
 from backend.config import APP_VERSION, GITHUB_REPO_URL
-from backend.main import PORT, app, manager  # noqa: E402
+from backend.main import PORT, VENDOR_DIR, app, manager  # noqa: E402
 from backend.sensors import get_local_ip  # noqa: E402
 
 RUN_REG_PATH = r"Software\Microsoft\Windows\CurrentVersion\Run"
 RUN_REG_NAME = "SystemMonitorAlexa"
+TASK_NAME = "SystemMonitorAlexa"
+CREATE_NO_WINDOW = 0x08000000
 
 
-def _startup_command() -> str:
+def _startup_exec() -> tuple[str, str]:
     if getattr(sys, "frozen", False):
-        return f'"{sys.executable}" --silent'
+        return sys.executable, "--silent"
     pyw = ROOT_DIR / ".venv" / "Scripts" / "pythonw.exe"
     exe = str(pyw) if pyw.exists() else sys.executable
-    return f'"{exe}" "{ROOT_DIR / "tray_app.py"}" --silent'
+    return exe, f'"{ROOT_DIR / "tray_app.py"}" --silent'
 
 
-def is_startup_enabled() -> bool:
+def _schtasks(*args: str) -> subprocess.CompletedProcess:
+    return subprocess.run(
+        ["schtasks", *args],
+        capture_output=True,
+        text=True,
+        creationflags=CREATE_NO_WINDOW,
+    )
+
+
+def _task_exists() -> bool:
+    if os.name != "nt":
+        return False
+    return _schtasks("/Query", "/TN", TASK_NAME).returncode == 0
+
+
+def _run_key_exists() -> bool:
     if winreg is None:
         return False
     try:
@@ -74,21 +121,111 @@ def is_startup_enabled() -> bool:
         return False
 
 
-def set_startup_enabled(enable: bool) -> bool:
+def _delete_run_key() -> None:
     if winreg is None:
-        return False
+        return
     try:
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_REG_PATH, 0, winreg.KEY_SET_VALUE) as key:
-            if enable:
-                winreg.SetValueEx(key, RUN_REG_NAME, 0, winreg.REG_SZ, _startup_command())
-            else:
-                try:
-                    winreg.DeleteValue(key, RUN_REG_NAME)
-                except FileNotFoundError:
-                    pass
-        return is_startup_enabled()
+            winreg.DeleteValue(key, RUN_REG_NAME)
     except OSError:
-        return is_startup_enabled()
+        pass
+
+
+def _create_task() -> bool:
+    """Tarefa agendada no logon com privilégio máximo: inicia já elevado, sem UAC."""
+    from xml.sax.saxutils import escape
+
+    exe, args = _startup_exec()
+    user = f"{os.environ.get('USERDOMAIN', '')}\\{os.environ.get('USERNAME', '')}"
+    xml = f"""<?xml version="1.0" encoding="UTF-16"?>
+<Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
+  <RegistrationInfo><Description>System Monitor Alexa</Description></RegistrationInfo>
+  <Triggers>
+    <LogonTrigger><Enabled>true</Enabled><UserId>{escape(user)}</UserId><Delay>PT10S</Delay></LogonTrigger>
+  </Triggers>
+  <Principals>
+    <Principal id="Author">
+      <UserId>{escape(user)}</UserId>
+      <LogonType>InteractiveToken</LogonType>
+      <RunLevel>HighestAvailable</RunLevel>
+    </Principal>
+  </Principals>
+  <Settings>
+    <MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>
+    <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>
+    <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>
+    <ExecutionTimeLimit>PT0S</ExecutionTimeLimit>
+    <Priority>7</Priority>
+  </Settings>
+  <Actions Context="Author">
+    <Exec>
+      <Command>{escape(exe)}</Command>
+      <Arguments>{escape(args)}</Arguments>
+      <WorkingDirectory>{escape(str(ROOT_DIR))}</WorkingDirectory>
+    </Exec>
+  </Actions>
+</Task>
+"""
+    import tempfile
+
+    fd, path = tempfile.mkstemp(suffix=".xml")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-16") as fh:
+            fh.write(xml)
+        result = _schtasks("/Create", "/TN", TASK_NAME, "/XML", path, "/F")
+    finally:
+        os.unlink(path)
+    if result.returncode != 0:
+        log.error("Falha ao criar a tarefa de inicialização: %s", result.stderr.strip())
+    return result.returncode == 0
+
+
+def is_startup_enabled() -> bool:
+    return _task_exists() or _run_key_exists()
+
+
+def set_startup_enabled(enable: bool) -> bool:
+    if os.name != "nt":
+        return False
+    if enable:
+        if is_admin() and _create_task():
+            _delete_run_key()  # a tarefa substitui a chave antiga do registro
+        elif winreg is not None:
+            # Sem admin não dá para criar a tarefa elevada: usa a chave Run
+            # (o app pedirá UAC ao iniciar).
+            exe, args = _startup_exec()
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_REG_PATH, 0, winreg.KEY_SET_VALUE) as key:
+                winreg.SetValueEx(key, RUN_REG_NAME, 0, winreg.REG_SZ, f'"{exe}" {args}')
+    else:
+        if _task_exists():
+            _schtasks("/Delete", "/TN", TASK_NAME, "/F")
+        _delete_run_key()
+    return is_startup_enabled()
+
+
+def ensure_pawnio_driver() -> None:
+    """Instala o driver PawnIO (necessário para ler a CPU e a placa-mãe) na primeira execução."""
+    if os.name != "nt" or not is_admin():
+        return
+    if subprocess.run(["sc", "query", "PawnIO"], capture_output=True, creationflags=CREATE_NO_WINDOW).returncode == 0:
+        return
+    setup = VENDOR_DIR / "PawnIO_setup.exe"
+    if not setup.exists():
+        log.warning("Driver PawnIO ausente e instalador não encontrado em %s", setup)
+        return
+    log.info("Instalando o driver PawnIO...")
+    try:
+        r = subprocess.run([str(setup), "-install", "-silent"], timeout=180, creationflags=CREATE_NO_WINDOW)
+        log.info("Instalação do PawnIO terminou com código %s", r.returncode)
+    except Exception:
+        log.exception("Falha ao instalar o driver PawnIO")
+
+
+def migrate_startup_entry() -> None:
+    """Quem ativou "Iniciar com o Windows" na versão antiga tem a chave Run; troca pela tarefa."""
+    if os.name == "nt" and is_admin() and _run_key_exists() and not _task_exists():
+        if _create_task():
+            _delete_run_key()
 
 
 def make_tray_icon(state: str = "online") -> Image.Image:
@@ -196,6 +333,8 @@ def copy_to_clipboard(text: str) -> None:
 
 
 def main() -> None:
+    ensure_pawnio_driver()
+    migrate_startup_entry()
     controller = ServerController()
     controller.start()
 
