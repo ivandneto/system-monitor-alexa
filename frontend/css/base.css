@@ -1997,4 +1997,8 @@ body.studio-edit .studio-block.studio-selected {
   .metric-card .stat-hero .temp-value {
     font-size: min(calc(clamp(1.25rem, 3.8vmin, 2.55rem) * var(--font-scale)), 9cqw);
   }
+  .metric-card .stat-mini .stat-label {
+    font-size: min(calc(clamp(0.58rem, 1.15vmin, 0.8rem) * var(--font-scale)), 3.2cqw);
+    letter-spacing: 0.08em;
+  }
 }
