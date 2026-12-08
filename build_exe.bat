@@ -13,6 +13,10 @@ if errorlevel 1 (
     .venv\Scripts\pip install pyinstaller
 )
 
+.venv\Scripts\pip install -r requirements.txt
+.venv\Scripts\python.exe toolsetch_vendor.py
+if errorlevel 1 exit /b 1
+
 echo Gerando executavel SystemMonitorAlexa.exe...
 .venv\Scripts\pyinstaller ^
   --noconfirm ^
@@ -21,6 +25,10 @@ echo Gerando executavel SystemMonitorAlexa.exe...
   --windowed ^
   --name "SystemMonitorAlexa" ^
   --add-data "frontend;frontend" ^
+  --add-data "vendor;vendor" ^
+  --collect-all pythonnet ^
+  --collect-all clr_loader ^
+  --hidden-import "clr" ^
   --hidden-import "uvicorn.logging" ^
   --hidden-import "uvicorn.loops" ^
   --hidden-import "uvicorn.loops.auto" ^

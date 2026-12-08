@@ -24,3 +24,9 @@ frontend/assets/backgrounds/icon-*
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Claude Code local settings
+.claude/settings.local.json
+
+# Sensores embutidos (baixados por tools/fetch_vendor.py)
+vendor/

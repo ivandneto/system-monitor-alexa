@@ -10,9 +10,13 @@ import subprocess
 import time
 import urllib.request
 from datetime import datetime
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import psutil
+
+if TYPE_CHECKING:
+    from backend.lhm_sensors import LhmReader
+    from backend.presentmon import PresentMonFps
 
 CREATE_NO_WINDOW = 0x08000000 if platform.system() == "Windows" else 0
 FILE_MAP_READ = 0x0004
@@ -60,8 +64,16 @@ def get_local_ip() -> str:
 class HardwareCollector:
     """Collects CPU, GPU, RAM, Network and Clock metrics with minimal overhead."""
 
-    def __init__(self, lhm_url: str = "http://127.0.0.1:8085/data.json") -> None:
+    def __init__(
+        self,
+        lhm_url: str = "http://127.0.0.1:8085/data.json",
+        embedded: LhmReader | None = None,
+        presentmon: PresentMonFps | None = None,
+    ) -> None:
         self.lhm_url = lhm_url
+        self._embedded = embedded
+        self._presentmon = presentmon
+        self._fps_source_key: object = None
         self._last_net = psutil.net_io_counters()
         self._last_net_time = time.monotonic()
         self._last_disk = psutil.disk_io_counters()
@@ -169,8 +181,9 @@ class HardwareCollector:
                 return empty
 
             pid, app_name, fps, ft_ms = best_entry
-            if pid != self._rtss_last_pid:
+            if pid != self._rtss_last_pid or self._fps_source_key != "rtss":
                 self._rtss_last_pid = pid
+                self._fps_source_key = "rtss"
                 self._fps_samples.clear()
 
             self._fps_samples.append(fps)
@@ -529,10 +542,46 @@ class HardwareCollector:
         except Exception:
             return None
 
-    def get_hwinfo_catalog(self) -> list[dict[str, Any]]:
+    def get_sensor_catalog(self) -> list[dict[str, Any]]:
+        """Sensores avulsos para os blocos personalizados: embutidos + HWiNFO (se aberto)."""
         if not self._hwinfo_catalog:
             self._read_hwinfo()
-        return self._hwinfo_catalog
+        embedded = self._embedded.catalog if self._embedded else []
+        return [*embedded, *self._hwinfo_catalog]
+
+    def _fps_from_stream(
+        self,
+        source_key: object,
+        fps_val: float,
+        ft_val: float,
+        low1: float | None,
+        low01: float | None,
+        app: str,
+    ) -> dict[str, Any]:
+        """Monta o bloco de FPS a partir de uma leitura por segundo (PresentMon ou HWiNFO)."""
+        if source_key != self._fps_source_key:
+            self._fps_source_key = source_key
+            self._fps_samples.clear()
+        self._fps_samples.append(fps_val)
+        if len(self._fps_samples) > 300:
+            self._fps_samples.pop(0)
+        sorted_s = sorted(self._fps_samples)
+        n = len(sorted_s)
+        if low1 is None:
+            low1 = sorted_s[max(0, int(n * 0.01)) if n >= 5 else 0]
+        if low01 is None:
+            low01 = sorted_s[max(0, int(n * 0.001)) if n >= 10 else 0]
+        return {
+            "active": True,
+            "current": int(round(fps_val)),
+            "frametime_ms": round(ft_val, 1),
+            "min": int(round(sorted_s[0])),
+            "avg": int(round(sum(sorted_s) / n)),
+            "max": int(round(sorted_s[-1])),
+            "low_1": int(round(float(low1))),
+            "low_01": int(round(float(low01))),
+            "app": app,
+        }
 
     def _read_top_processes(self) -> dict[str, list[dict[str, Any]]]:
         now = time.monotonic()
@@ -563,7 +612,15 @@ class HardwareCollector:
         self._cached_top_procs = {"by_cpu": by_cpu, "by_ram": by_ram}
         return self._cached_top_procs
 
-    def _extract_power_fans(self, gpu: dict[str, Any]) -> dict[str, Any]:
+    def _extract_power_fans(self, gpu: dict[str, Any], embedded: dict[str, Any]) -> dict[str, Any]:
+        if embedded.get("cpu_power") is not None or embedded.get("fans"):
+            cpu_w = embedded.get("cpu_power")
+            gpu_w = gpu.get("power_w")
+            total_w = None
+            if cpu_w is not None or gpu_w is not None:
+                total_w = round((cpu_w or 0.0) + (gpu_w or 0.0), 1)
+            return {"cpu_w": cpu_w, "gpu_w": gpu_w, "total_w": total_w, "fans": embedded["fans"][:6]}
+
         cpu_w: float | None = None
         gpu_w: float | None = gpu.get("power_w")
         fans: list[dict[str, Any]] = []
@@ -708,6 +765,10 @@ class HardwareCollector:
                 "low_01": 94,
                 "app": "Cyberpunk2077",
             }
+        elif not rtss["active"] and (pm := self._presentmon.snapshot() if self._presentmon else None):
+            rtss = self._fps_from_stream(
+                ("presentmon", pm["pid"]), pm["fps"], pm["frametime_ms"], pm["low_1"], pm["low_01"], pm["app"]
+            )
         elif not rtss["active"] and (hwinfo.get("fps") or hwinfo.get("frametime_ms")):
             fps_raw = hwinfo.get("fps")
             ft_raw = hwinfo.get("frametime_ms")
@@ -717,29 +778,20 @@ class HardwareCollector:
             else:
                 ft_val = float(ft_raw)
                 fps_val = 1000.0 / ft_val if ft_val > 0 else 0.0
-
-            self._fps_samples.append(fps_val)
-            if len(self._fps_samples) > 300:
-                self._fps_samples.pop(0)
-            sorted_s = sorted(self._fps_samples)
-            n = len(sorted_s)
-            low1_val = hwinfo.get("low_1") if hwinfo.get("low_1") is not None else sorted_s[max(0, int(n * 0.01)) if n >= 5 else 0]
-            low01_val = hwinfo.get("low_01") if hwinfo.get("low_01") is not None else sorted_s[max(0, int(n * 0.001)) if n >= 10 else 0]
-            rtss = {
-                "active": True,
-                "current": int(round(fps_val)),
-                "frametime_ms": round(ft_val, 1),
-                "min": int(round(sorted_s[0])),
-                "avg": int(round(sum(sorted_s) / n)),
-                "max": int(round(sorted_s[-1])),
-                "low_1": int(round(float(low1_val))),
-                "low_01": int(round(float(low01_val))),
-                "app": "",
-            }
+            rtss = self._fps_from_stream("hwinfo", fps_val, ft_val, hwinfo.get("low_1"), hwinfo.get("low_01"), "")
         elif not rtss["active"]:
             self._fps_samples.clear()
-        lhm = self._read_lhm() if hwinfo["cpu_temp"] is None else {"cpu_temp": None, "gpu_temp": None, "gpu_usage": None}
-        cpu_temp = hwinfo["cpu_temp"] if hwinfo["cpu_temp"] is not None else lhm["cpu_temp"]
+            self._fps_source_key = None
+        embedded = self._embedded.read() if self._embedded else {"cpu_temp": None, "cpu_power": None, "cpu_clock_mhz": None, "gpu": None, "fans": []}
+        if embedded["cpu_clock_mhz"]:
+            cpu_ghz = round(embedded["cpu_clock_mhz"] / 1000.0, 2)
+
+        need_external = embedded["cpu_temp"] is None and hwinfo["cpu_temp"] is None
+        lhm = self._read_lhm() if need_external else {"cpu_temp": None, "gpu_temp": None, "gpu_usage": None}
+        cpu_temp = next(
+            (t for t in (embedded["cpu_temp"], hwinfo["cpu_temp"], lhm["cpu_temp"]) if t is not None),
+            None,
+        )
 
         # Native Linux CPU temperature fallback via psutil
         if cpu_temp is None and hasattr(psutil, "sensors_temperatures"):
@@ -754,10 +806,21 @@ class HardwareCollector:
 
         # GPU
         nv = self._read_nvidia()
+        emb_gpu = embedded["gpu"] or {}
         if nv:
             gpu = nv
             if gpu["temp"] is None:
-                gpu["temp"] = hwinfo["gpu_temp"] if hwinfo["gpu_temp"] is not None else lhm["gpu_temp"]
+                gpu["temp"] = next((t for t in (emb_gpu.get("temp"), hwinfo["gpu_temp"], lhm["gpu_temp"]) if t is not None), None)
+        elif emb_gpu:
+            gpu = {
+                "name": emb_gpu.get("name", "GPU"),
+                "usage": emb_gpu.get("usage", 0.0),
+                "temp": emb_gpu.get("temp"),
+                "vram_used_mb": emb_gpu.get("vram_used_mb", 0),
+                "vram_total_mb": emb_gpu.get("vram_total_mb", 0),
+                "clock_mhz": emb_gpu.get("clock_mhz"),
+                "power_w": emb_gpu.get("power_w"),
+            }
         else:
             fallback_gpu_temp = hwinfo["gpu_temp"] if hwinfo["gpu_temp"] is not None else lhm["gpu_temp"]
             fallback_gpu_usage = hwinfo["gpu_usage"] if hwinfo["gpu_usage"] is not None else lhm["gpu_usage"]
@@ -773,8 +836,11 @@ class HardwareCollector:
 
         custom_sensors: dict[str, Any] = {}
         if custom_sensor_ids:
+            embedded_values = self._embedded.values if self._embedded else {}
             for sid in custom_sensor_ids:
-                if sid in self._hwinfo_values:
+                if sid in embedded_values:
+                    custom_sensors[sid] = embedded_values[sid]
+                elif sid in self._hwinfo_values:
                     custom_sensors[sid] = self._hwinfo_values[sid]
 
         now_dt = datetime.now()
@@ -817,8 +883,11 @@ class HardwareCollector:
             "fps": rtss,
             "uptime": uptime_str,
             "top_processes": self._read_top_processes(),
-            "power_fans": self._extract_power_fans(gpu),
+            "power_fans": self._extract_power_fans(gpu, embedded),
             "sources": {
+                "embedded_sensors": embedded["cpu_temp"] is not None,
+                "embedded_loaded": bool(self._embedded and self._embedded.available),
+                "presentmon": bool(self._presentmon and self._presentmon.running),
                 "nvidia_smi": bool(self._nvidia_available),
                 "hwinfo_connected": self._hwinfo_connected,
                 "lhm_connected": self._lhm_connected,

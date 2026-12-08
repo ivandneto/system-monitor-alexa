@@ -24,6 +24,8 @@ from backend.config import (
     save_config,
     save_custom_themes,
 )
+from backend.lhm_sensors import LhmReader
+from backend.presentmon import PresentMonFps
 from backend.sensors import HardwareCollector, get_local_ip
 
 BASE_DIR = RESOURCE_DIR
@@ -31,6 +33,7 @@ FRONTEND_DIR = RESOURCE_DIR / "frontend"
 BG_DIR = (DATA_DIR / "backgrounds") if getattr(os.sys, "frozen", False) else (FRONTEND_DIR / "assets" / "backgrounds")
 BG_DIR.mkdir(parents=True, exist_ok=True)
 BUILTIN_BG_DIR = FRONTEND_DIR / "assets" / "backgrounds"
+VENDOR_DIR = RESOURCE_DIR / "vendor"
 PORT = int(os.environ.get("MONITOR_PORT", "8080"))
 log = logging.getLogger("system_monitor")
 
@@ -73,12 +76,29 @@ class ConnectionManager:
 
 manager = ConnectionManager()
 current_config: dict[str, Any] = load_config()
-collector = HardwareCollector(lhm_url=current_config.get("lhm_url", ""))
+embedded_sensors = LhmReader(VENDOR_DIR / "lhm") if os.name == "nt" else None
+presentmon = PresentMonFps(VENDOR_DIR / "PresentMon.exe") if os.name == "nt" else None
+collector = HardwareCollector(
+    lhm_url=current_config.get("lhm_url", ""),
+    embedded=embedded_sensors,
+    presentmon=presentmon,
+)
 latest_metrics: dict[str, Any] = {}
 last_client_viewport: dict[str, Any] | None = None
 last_video_debug: dict[str, Any] | None = None
 latest_media_thumb: bytes | None = None
 latest_media_thumb_key: str = ""
+
+
+def _is_admin() -> bool:
+    if os.name != "nt":
+        return False
+    try:
+        import ctypes
+
+        return bool(ctypes.windll.shell32.IsUserAnAdmin())
+    except Exception:
+        return False
 
 
 def _requested_custom_sensor_ids() -> list[str]:
@@ -234,6 +254,8 @@ async def lifespan(_app: FastAPI):
             lp.default_exception_handler(context)
 
     loop.set_exception_handler(quiet_connection_reset)
+    if presentmon:
+        presentmon.start()
     task = asyncio.create_task(metrics_loop())
     try:
         yield
@@ -243,6 +265,10 @@ async def lifespan(_app: FastAPI):
             await task
         except asyncio.CancelledError:
             pass
+        if presentmon:
+            await asyncio.to_thread(presentmon.stop)
+        if embedded_sensors:
+            await asyncio.to_thread(embedded_sensors.close)
 
 
 app = FastAPI(title="System Monitor Alexa", lifespan=lifespan)
@@ -307,6 +333,7 @@ async def api_info() -> JSONResponse:
             "control_url": f"http://127.0.0.1:{PORT}/control",
             "connected_clients": len(manager.active),
             "sources": latest_metrics.get("sources", {}),
+            "is_admin": _is_admin(),
             "disks": latest_metrics.get("disks", []),
             "client_viewport": last_client_viewport,
             "video_debug": last_video_debug,
@@ -324,7 +351,7 @@ async def api_metrics() -> JSONResponse:
 
 @app.get("/api/hwinfo/sensors")
 async def api_hwinfo_sensors() -> JSONResponse:
-    catalog = await asyncio.to_thread(collector.get_hwinfo_catalog)
+    catalog = await asyncio.to_thread(collector.get_sensor_catalog)
     return JSONResponse(catalog)
 
 

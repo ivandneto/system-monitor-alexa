@@ -5,3 +5,4 @@ pystray>=0.19.5
 Pillow>=10.0.0
 winrt-Windows.Media.Control; sys_platform == "win32"
 winrt-Windows.Foundation; sys_platform == "win32"
+pythonnet>=3.0.3; sys_platform == "win32"
