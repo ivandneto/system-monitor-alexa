@@ -133,6 +133,10 @@
   };
 
   const IS_PREVIEW = new URLSearchParams(location.search).get("preview") === "1";
+  // /?demo abre um tema de teste com todos os indicadores. Ele existe só nesta aba:
+  // o config do usuário não é lido para o layout nem gravado.
+  const DEMO_MODE = !IS_PREVIEW && new URLSearchParams(location.search).has("demo");
+  let demoCatalog = [];
   let lastStudioSig = "";
   let isDraggingStudio = false;
   let isDraggingVol = false;
@@ -680,6 +684,126 @@
     return start <= end ? (cur >= start && cur < end) : (cur >= start || cur < end);
   }
 
+  // --- Tema demo (/?demo) ---------------------------------------------------
+  const DEMO_SENSORS_PER_PAGE = 20; // grade 5 x 4
+
+  function demoBlock(type, x, y, w, h, extra) {
+    return Object.assign({ id: `demo-${type}-${x}-${y}`, type, x, y, w, h }, extra || {});
+  }
+
+  function demoSensorGroup(entry) {
+    const kind = String(entry.id || "").split("/")[1] || "";
+    if (kind.includes("cpu")) return "CPU";
+    if (kind.startsWith("gpu")) return "GPU";
+    if (kind === "lpc") return "PLACA-MÃE";
+    return entry.group || "Sensor"; // discos: o modelo identifica qual é
+  }
+
+  function buildDemoPages(catalog) {
+    const header = () => demoBlock("clock", 1, 1, 98, 7.5);
+    const pages = [
+      {
+        id: "demo-hw", name: "Hardware", blocks: [
+          header(),
+          demoBlock("fps", 1, 9.5, 98, 10),
+          demoBlock("cpu", 1, 21, 32.3, 38),
+          demoBlock("gpu", 33.85, 21, 32.3, 38),
+          demoBlock("ram", 66.7, 21, 32.3, 38),
+          demoBlock("disk", 1, 60.5, 60, 18),
+          demoBlock("net", 62, 60.5, 37, 18),
+          demoBlock("frametime", 1, 80, 32, 15.5),
+          demoBlock("procs", 34, 80, 32, 15.5),
+          demoBlock("powerfans", 67, 80, 32, 15.5),
+        ],
+      },
+    ];
+
+    // Todos os mini-blocos, alternando os quatro estilos.
+    const styles = ["gauge", "value", "chart", "bar"];
+    const minis = Object.keys(MINI_METRIC_META).map((metric, i) => {
+      const row = Math.floor(i / 4), col = i % 4;
+      return demoBlock("widget", +(1 + col * 24.6).toFixed(2), +(9.5 + row * 21.6).toFixed(2), 23.9, 20.6, {
+        metric, style: styles[(i + row) % 4], label: MINI_METRIC_META[metric].label, props: {},
+      });
+    });
+    pages.push({ id: "demo-mini", name: "Mini-blocos", blocks: [header(), ...minis] });
+
+    pages.push({
+      id: "demo-media", name: "Mídia & Deck", blocks: [
+        header(),
+        demoBlock("nowplaying", 1, 9.5, 49, 45),
+        demoBlock("playback", 50.5, 9.5, 48.5, 21),
+        demoBlock("volume", 50.5, 32, 48.5, 22.5),
+        demoBlock("deck", 1, 56, 98, 39),
+      ],
+    });
+
+    // Cada sensor que o PC expõe, 20 por tela, agrupados por peça.
+    const rank = (e) => ["CPU", "GPU", "PLACA-MÃE"].indexOf(demoSensorGroup(e)) + 1 || 4;
+    catalog = catalog.map((e, i) => [e, i])
+      .sort((a, b) => rank(a[0]) - rank(b[0]) || String(a[0].group).localeCompare(String(b[0].group)) || a[1] - b[1])
+      .map(([e]) => e);
+    const total = Math.ceil(catalog.length / DEMO_SENSORS_PER_PAGE);
+    for (let pg = 0; pg < total; pg++) {
+      const chunk = catalog.slice(pg * DEMO_SENSORS_PER_PAGE, (pg + 1) * DEMO_SENSORS_PER_PAGE);
+      const blocks = [header()];
+      chunk.forEach((entry, i) => {
+        const row = Math.floor(i / 5), col = i % 5;
+        blocks.push(Object.assign(
+          demoBlock("hwinfo", +(1 + col * 19.75).toFixed(2), +(9.5 + row * 21.6).toFixed(2), 19, 20.6),
+          { id: `demo-s-${pg}-${i}`, sensor_id: entry.id, group: demoSensorGroup(entry), label: entry.label, unit: entry.unit || "" },
+        ));
+      });
+      pages.push({ id: `demo-s${pg + 1}`, name: `S${pg + 1}`, blocks });
+    }
+    return pages;
+  }
+
+  function applyDemoOverrides(cfg) {
+    cfg.studio_mode = true;
+    cfg.studio_pages = buildDemoPages(demoCatalog);
+    cfg.active_page = 0;
+    cfg.show_charts = cfg.show_gauges = cfg.show_disk = cfg.show_fps = true;
+    cfg.fps_auto_hide = false;
+    cfg.auto_profiles = [];
+  }
+
+  function updateDemoSensorValues() {
+    const byId = new Map(demoCatalog.map((e) => [e.id, e]));
+    customSensorValEls.forEach((info) => {
+      const entry = byId.get(info.sensorId);
+      if (entry && info.numEl) info.numEl.textContent = entry.value == null ? "--" : fmtSensorValue(entry.value);
+    });
+  }
+
+  async function refreshDemoCatalog() {
+    try {
+      const res = await fetch("/api/sensors", { cache: "no-store" });
+      if (!res.ok) return;
+      const list = await res.json();
+      if (!Array.isArray(list)) return;
+      const firstLoad = demoCatalog.length !== list.length;
+      demoCatalog = list;
+      if (firstLoad) applyConfig({});
+      updateDemoSensorValues();
+    } catch (_) { /* o app pode estar reiniciando: tenta de novo no próximo ciclo */ }
+  }
+
+  if (DEMO_MODE) {
+    document.body.classList.add("demo-mode");
+    refreshDemoCatalog();
+    setInterval(refreshDemoCatalog, 2000);
+  }
+
+  // Casas decimais conforme a grandeza: 10501.98 MHz vira 10502, 64.75 °C vira 64.8.
+  function fmtSensorValue(v) {
+    const n = Number(v);
+    if (!Number.isFinite(n)) return v;
+    const abs = Math.abs(n);
+    const digits = abs >= 100 ? 0 : abs >= 10 ? 1 : 2;
+    return String(Number(n.toFixed(digits)));
+  }
+
   function getActiveStudioBlocks(cfg) {
     const pages = Array.isArray(cfg.studio_pages) ? cfg.studio_pages : [];
     if (pages.length > 0) {
@@ -723,6 +847,7 @@
       if (activeAutoProfileId) return; // keep auto-profile overlay active while in game
     }
     config = Object.assign({}, config, nextCfg || {});
+    if (DEMO_MODE) applyDemoOverrides(config);
     const baseStyle = config.theme || "cyberpunk";
     el.body.setAttribute("data-theme", baseStyle);
 
@@ -997,16 +1122,8 @@
       }
     }
 
-    // Sensores avulsos do Modo Estúdio: casas decimais conforme a grandeza
-    // (10501.98 MHz vira 10502, 64.75 °C vira 64.8, 1.17 V continua 1.17).
-    const fmtSensorValue = (v) => {
-      const n = Number(v);
-      if (!Number.isFinite(n)) return v;
-      const abs = Math.abs(n);
-      const digits = abs >= 100 ? 0 : abs >= 10 ? 1 : 2;
-      return String(Number(n.toFixed(digits)));
-    };
-    if (m.custom_sensors && customSensorValEls.size > 0) {
+    // Sensores avulsos do Modo Estúdio
+    if (!DEMO_MODE && m.custom_sensors && customSensorValEls.size > 0) {
       customSensorValEls.forEach((info) => {
         const reading = m.custom_sensors[info.sensorId];
         if (reading && info.numEl) {

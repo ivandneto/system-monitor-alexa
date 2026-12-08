@@ -564,6 +564,8 @@
       const res = await fetch("/api/info");
       const info = await res.json();
       els.echoUrl.textContent = info.monitor_url;
+      const demoEl = document.getElementById("demo-url");
+      if (demoEl && info.monitor_url) demoEl.textContent = `${info.monitor_url.replace(/\/$/, "")}/?demo`;
       const verEl = document.getElementById("app-version");
       if (verEl && info.version) verEl.textContent = info.version;
       const ghEl = document.getElementById("github-link");

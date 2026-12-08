@@ -25,6 +25,7 @@ _UNITS = {
     "Control": "%",
     "Data": "GB",
     "SmallData": "MB",
+    "Throughput": "MB/s",  # o LHM entrega bytes/s; convertido na leitura
 }
 
 
@@ -154,6 +155,8 @@ class LhmReader:
                 name = str(s.Name)
                 val = _value(s)
                 key = f"lhm:{s.Identifier}"
+                if s_type == "Throughput" and val is not None:
+                    val = val / 1_000_000
                 entry = {
                     "id": key,
                     "group": group,

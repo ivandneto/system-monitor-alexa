@@ -1506,6 +1506,28 @@ body.thermal-overheat .frame-shell {
   color: var(--accent);
 }
 
+/* Tema demo: muitas telas, então a barra quebra linha e leva um selo. */
+body.demo-mode .page-switcher {
+  flex-wrap: wrap;
+  justify-content: center;
+  /* left:50% deixaria só meia tela de largura; max-content usa a tela toda. */
+  width: max-content;
+  max-width: 94vw;
+  border-radius: 18px;
+}
+
+body.demo-mode .page-switcher::before {
+  content: "DEMO";
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  color: #0a0d12;
+  background: var(--secondary);
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+
 body.is-preview .page-switcher {
   display: none !important;
 }
