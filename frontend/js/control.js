@@ -453,16 +453,25 @@
       els.badgeNvidia.textContent = `NVIDIA: ${src.nvidia_smi ? "OK" : "OFF"}`;
       els.badgeNvidia.classList.toggle("ok", Boolean(src.nvidia_smi));
 
-      els.badgeHwinfo.textContent = `HWiNFO: ${src.hwinfo_connected ? "OK" : "OFF"}`;
-      els.badgeHwinfo.classList.toggle("ok", Boolean(src.hwinfo_connected));
+      const cpuOk = Boolean(src.embedded_sensors || src.hwinfo_connected || src.lhm_connected);
+      els.badgeHwinfo.textContent = `CPU: ${cpuOk ? "OK" : "SEM LEITURA"}`;
+      els.badgeHwinfo.classList.toggle("ok", cpuOk);
 
       if (els.badgeRtss) {
-        els.badgeRtss.textContent = `RTSS: ${src.rtss_connected ? "OK" : "OFF"}`;
-        els.badgeRtss.classList.toggle("ok", Boolean(src.rtss_connected));
+        const fpsSrc = src.presentmon ? "PresentMon" : src.rtss_connected ? "RTSS" : "OFF";
+        els.badgeRtss.textContent = `FPS: ${fpsSrc}`;
+        els.badgeRtss.classList.toggle("ok", fpsSrc !== "OFF");
       }
 
-      els.badgeLhm.textContent = `LHM: ${src.lhm_connected ? "OK" : "OFF"}`;
-      els.badgeLhm.classList.toggle("ok", Boolean(src.lhm_connected));
+      els.badgeLhm.textContent = `Admin: ${info.is_admin ? "SIM" : "NÃO"}`;
+      els.badgeLhm.classList.toggle("ok", Boolean(info.is_admin));
+
+      const hint = document.getElementById("sensor-hint");
+      if (hint) {
+        hint.textContent = info.is_admin
+          ? "Os sensores são lidos pelo próprio app: nenhum programa extra precisa ficar aberto."
+          : "Abra o app como administrador (aceite o aviso do Windows ao iniciar) para ver temperatura e watts da CPU, fans e FPS.";
+      }
 
       if (Array.isArray(info.disks) && info.disks.length > 0) {
         const key = info.disks.map((d) => d.id).join(",");
@@ -660,7 +669,7 @@
     if (filtered.length === 0) {
       const opt = document.createElement("option");
       opt.value = "";
-      opt.textContent = hwinfoCatalog.length === 0 ? "HWiNFO offline ou sem sensores" : "Nenhum sensor encontrado";
+      opt.textContent = hwinfoCatalog.length === 0 ? "Nenhum sensor disponível" : "Nenhum sensor encontrado";
       els.hwinfoSelect.appendChild(opt);
       return;
     }
@@ -742,7 +751,7 @@
       playback: "Reprodução", volume: "Volume", deck: "Stream Deck",
       procs: "Top Processos", powerfans: "Energia & Fans",
       widget: `Mini: ${blk.label || blk.metric || "Widget"}`,
-      hwinfo: `HWiNFO: ${blk.label || "Sensor"}`,
+      hwinfo: `Sensor: ${blk.label || "Sensor"}`,
       avatar: "Avatar / Vídeo",
     };
     if (els.inspBlkName) els.inspBlkName.textContent = labelMap[blk.type] || blk.type;
