@@ -7,7 +7,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -214,6 +214,27 @@ async def lifespan(_app: FastAPI):
 app = FastAPI(title="System Monitor Alexa", lifespan=lifespan)
 
 
+LOOPBACK_HOSTS = {"127.0.0.1", "::1", "localhost"}
+# Rotas que a Echo Show (outro aparelho da LAN) precisa chamar. Todo o resto que
+# altera estado só é aceito do próprio PC, onde roda o Painel de Controle.
+LAN_WRITE_PREFIXES = ("/api/media/", "/api/deck/run")
+
+
+def _is_loopback(request: Request) -> bool:
+    return bool(request.client) and request.client.host in LOOPBACK_HOSTS
+
+
+@app.middleware("http")
+async def restrict_writes_to_localhost(request: Request, call_next):
+    if request.method not in ("GET", "HEAD", "OPTIONS") and not _is_loopback(request):
+        if not request.url.path.startswith(LAN_WRITE_PREFIXES):
+            return JSONResponse(
+                {"error": "Alterações só podem ser feitas pelo Painel de Controle no próprio PC."},
+                status_code=403,
+            )
+    return await call_next(request)
+
+
 @app.middleware("http")
 async def disable_code_cache(request, call_next):
     response = await call_next(request)
@@ -294,6 +315,15 @@ async def api_media_set_volume(level: int) -> JSONResponse:
 async def api_deck_run(payload: dict[str, Any]) -> JSONResponse:
     action = str(payload.get("action", "")).strip()
     value = str(payload.get("value", "")).strip()
+    # Só executa o que estiver cadastrado como botão: sem isso, qualquer aparelho
+    # da rede poderia mandar {"action": "launch", "value": "<qualquer programa>"}.
+    configured = {
+        (str(b.get("action", "")).strip(), str(b.get("value", "")).strip())
+        for b in current_config.get("deck_buttons") or []
+        if isinstance(b, dict)
+    }
+    if (action, value) not in configured:
+        return JSONResponse({"ok": False, "error": "button_not_configured"}, status_code=403)
     result = await asyncio.to_thread(execute_deck_action, action, value)
     return JSONResponse(result)
 
