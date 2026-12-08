@@ -6,13 +6,13 @@
 
 **Transforme qualquer Amazon Echo Show (5, 8, 10, 11, 15, 21), tablet ou celular em um painel de telemetria gamer, controle de mídia e Mini Stream Deck em tempo real via rede local (LAN) — sem nuvem, sem assinatura e com latência mínima.**
 
-[![Versão](https://img.shields.io/badge/Vers%C3%A3o-v2.2.0-fcee0a?style=for-the-badge)](https://github.com/ivandneto/system-monitor-alexa/releases)
+[![Versão](https://img.shields.io/badge/Vers%C3%A3o-v2.2.0-fcee0a?style=for-the-badge)](https://github.com/ivandneto/system-monitor-alexa/releases/latest)
 [![Python](https://img.shields.io/badge/Python-3.11+-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-WebSocket-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
 [![Platform](https://img.shields.io/badge/Windows%20(Completo)%20%7C%20Linux%20%7C%20macOS-00f0ff?style=for-the-badge)](#-compatibilidade-por-sistema)
 [![License](https://img.shields.io/badge/Licen%C3%A7a-MIT-22c55e?style=for-the-badge)](LICENSE)
 
-[📥 Baixar Executável (Releases)](https://github.com/ivandneto/system-monitor-alexa/releases) • [📸 Ver Prints](#-prints-reais-em-ação) • [📺 Configurar na Echo Show](#-como-abrir-na-sua-echo-show) • [☕ Me paga um café](#-apoie-o-projeto)
+[📥 Baixar a v2.2.0](https://github.com/ivandneto/system-monitor-alexa/releases/latest) • [📸 Ver Prints](#-prints-reais-em-ação) • [📺 Configurar na Echo Show](#-como-abrir-na-sua-echo-show) • [☕ Me paga um café](#-apoie-o-projeto)
 
 </div>
 
@@ -40,6 +40,10 @@
 | :---: | :---: |
 | ![Aba Layout com o Modo Estúdio](docs/screenshot-panel-layout.jpg) | ![Aba Aparência com os temas](docs/screenshot-panel-themes.jpg) |
 
+| Tema Demo: todos os mini-blocos | Tema Demo: cada sensor do PC |
+| :---: | :---: |
+| ![Tema demo com os 16 mini-blocos nos 4 estilos](docs/screenshot-demo-mini.jpg) | ![Tema demo com os sensores da CPU](docs/screenshot-demo-sensors.jpg) |
+
 | Tema Tarkov (Boss: Killa) | Tocando Agora (capa do álbum + controles) |
 | :---: | :---: |
 | ![HUD com o tema Boss Killa de Escape from Tarkov](docs/screenshot-hud-tarkov.jpg) | ![Tocando Agora com Capa do Álbum](docs/screenshot-nowplaying.jpg) |
@@ -60,6 +64,9 @@
 - **Fans com nome:** dê nomes às ventoinhas (`Frontal`, `Radiador`...) direto no painel.
 - **Mais seguro:** só o próprio PC pode mudar configurações; a Echo Show controla apenas mídia e os botões do Stream Deck que você cadastrou.
 - **Inicia com o Windows sem pedir UAC** (tarefa agendada) e instala sozinho o driver dos sensores.
+- **Tema Demo (`/?demo`):** 14 telas de teste com todos os blocos, todos os mini-blocos e os **mais de 200 sensores** do PC, para validar tudo na Echo Show sem mexer no seu layout.
+- **6 novos mini-blocos:** CPU Watts, GPU Hot Spot, GPU Memória, Fan da GPU, PC Total (W) e Ping.
+- **Ajustes de layout** para telas grandes e fonte ampliada: o ping não sai mais da tela, a temperatura dos discos não é cortada e os sensores avulsos arredondam os valores (`10502 MHz`, `64.8 °C`). Taxas de leitura/escrita dos discos em `MB/s`.
 - **Testes automáticos** rodando no GitHub Actions antes de cada release.
 
 ### 🎮 Telemetria Gamer & Hardware em Tempo Real
@@ -89,10 +96,10 @@
 
 ### 🧩 Modo Estúdio Pro, Mini-Blocos Modulares & Automação Inteligente
 - **Modo Estúdio Livre (Arrastar & Redimensionar):** posicione cada bloco como quiser; os widgets se adaptam sozinhos (horizontal ↔ vertical) usando **CSS Container Queries**.
-- **Mini-Blocos Modulares (CPU / GPU / RAM Separados):** adicione peças individuais de **CPU Uso %, CPU Temp, CPU Clock, GPU Uso %, GPU Temp, GPU VRAM, GPU Clock, GPU Watts, RAM % e RAM GB** em 4 estilos visuais (**Anel Circular**, **Número Grande**, **Gráfico ao Vivo** ou **Barra Horizontal/Vertical automática**).
+- **Mini-Blocos Modulares (CPU / GPU / RAM Separados):** adicione peças individuais de **CPU Uso %, CPU Temp, CPU Clock, CPU Watts, GPU Uso %, GPU Temp, GPU Hot Spot, GPU Memória, GPU VRAM, GPU Clock, GPU Watts, Fan da GPU, PC Total, Ping, RAM % e RAM GB** em 4 estilos visuais (**Anel Circular**, **Número Grande**, **Gráfico ao Vivo** ou **Barra Horizontal/Vertical automática**).
 - **Inspector de Propriedades por Bloco (`⚙ Inspector`):** clique em qualquer bloco no Preview para customizar individualmente **cor principal/secundária**, **opacidade do fundo**, **tamanho do texto**, **modo flutuante sem borda** e **ligar/desligar elementos internos** dos cards completos de CPU, GPU e RAM (*Cabeçalho, Anel, Temp/Hero, Clock/Stats, Gráfico e Barra*).
 - **Múltiplas Telas com Swipe Touch:** crie quantas páginas quiser (ex.: *Gaming*, *Mídia & Stream Deck*, *Sensores*) e alterne deslizando o dedo na Echo Show!
-- **Tema Demo (`/?demo`):** abre na Echo Show um conjunto de telas de teste com todos os blocos, todos os mini-blocos e cada sensor que o PC expõe, para conferir se tudo está lendo certo. Ele existe só naquela aba: o seu layout não é alterado.
+- **Tema Demo (`/?demo`):** abre na Echo Show 14 telas de teste (Hardware, Mini-blocos, Mídia & Deck e S1…S11 com cada sensor que o PC expõe) para conferir se tudo está lendo certo. Ele existe só naquela aba: o seu layout não é alterado. O link também fica na aba **Sensores** do painel.
 - **Perfis de Layout Salvos:** salve presets do Modo Estúdio (ex.: *Layout Tarkov*, *Layout Trabalho*) e troque em 1 clique.
 - **Painel de Controle em 5 abas:** **Sensores** (status ao vivo, nomes, discos, fans, ping, alertas e sensores avulsos), **Aparência** (temas, editor e fundo), **Tela** (rotação, brilho, fonte, modo noturno e o que mostrar), **Layout** (Modo Estúdio e Auto-Profile) e **Stream Deck**. O painel lembra a última aba aberta.
 - **Auto-Profile por Jogo:** troque automaticamente de tema (e layout) quando abrir um jogo específico e volte ao tema normal quando fechar!
@@ -133,8 +140,8 @@
 ## 📦 Instalação Rápida
 
 ### Opção 1 — Executável pronto (Sem precisar instalar Python!)
-1. Baixe a última versão para **Windows (`.exe`)**, **Linux** ou **macOS** na aba **[Releases](https://github.com/ivandneto/system-monitor-alexa/releases)**.
-2. Execute **`SystemMonitorAlexa.exe`** e aceite o aviso do Windows (UAC) — veja [por que o app pede administrador](#-sensores-no-windows). O ícone aparecerá na bandeja do sistema (perto do relógio) e o **Painel de Controle** abrirá automaticamente no navegador.
+1. Baixe a **[v2.2.0](https://github.com/ivandneto/system-monitor-alexa/releases/latest)** para **Windows (`SystemMonitorAlexa-Windows.exe`)**, **Linux (`SystemMonitorAlexa-Linux`)** ou **macOS (`SystemMonitorAlexa-macOS`)**.
+2. Execute **`SystemMonitorAlexa-Windows.exe`** e aceite o aviso do Windows (UAC) — veja [por que o app pede administrador](#-sensores-no-windows). O ícone aparecerá na bandeja do sistema (perto do relógio) e o **Painel de Controle** abrirá automaticamente no navegador.
 3. *(Opcional)* Clique com o botão direito no ícone da bandeja e marque **`✓ Iniciar com o Windows`**.
 
 ### Opção 2 — Rodando pelo código-fonte (Python 3.11+)
@@ -161,6 +168,7 @@ python tray_app.py
 4. Salve nos **favoritos do Silk** (ou crie uma Rotina da Alexa para abrir por voz).
 5. Toque uma vez na tela da Echo Show (ou em **`⚡ TOQUE AWAKE`**) para ativar o **Keep Awake** e toque em **`⛶ FULL`** para tela cheia.
 6. O painel detecta automaticamente o modelo e resolução real da sua Echo Show (**Echo Show 5, 8/10, 11, 15/21**) e oferece 4 rotações (`0°`, `90°`, `180°`, `270°`).
+7. *(Opcional)* Para conferir todos os indicadores, abra o mesmo endereço com **`?demo`** no final (ex.: `http://192.168.1.50:8080/?demo`) e troque de tela pela barra de baixo. Para voltar ao seu tema, abra o endereço sem `?demo`.
 
 > **Segurança:** a Echo Show (e qualquer aparelho da rede) pode ver o painel, controlar mídia e usar os botões do Stream Deck que você cadastrou, mas **alterações de configuração, temas e uploads só são aceitas pelo Painel de Controle no próprio PC**.
 

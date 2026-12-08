@@ -1516,6 +1516,15 @@ body.demo-mode .page-switcher {
   border-radius: 18px;
 }
 
+/* Pílulas mais justas: em 1280 px a barra não pode encostar no TOQUE AWAKE. */
+body.demo-mode .page-switcher {
+  gap: 2px;
+}
+
+body.demo-mode .page-pill {
+  padding: 4px 7px;
+}
+
 body.demo-mode .page-switcher::before {
   content: "DEMO";
   font-family: var(--font-display);
