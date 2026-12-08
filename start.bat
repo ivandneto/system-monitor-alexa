@@ -14,7 +14,7 @@ REM Ambientes criados antes dos sensores embutidos ainda nao tem o pythonnet
 if errorlevel 1 .venv\Scripts\pip install -r requirements.txt
 
 REM Baixa os componentes de sensores (LibreHardwareMonitor, PresentMon, PawnIO)
-if not exist "vendor\PresentMon.exe" .venv\Scripts\python.exe toolsetch_vendor.py
+if not exist "vendor\PresentMon.exe" .venv\Scripts\python.exe tools\fetch_vendor.py
 
 REM Inicia o app na bandeja do sistema (sem janela preta de console)
 start "" ".venv\Scripts\pythonw.exe" "tray_app.py"

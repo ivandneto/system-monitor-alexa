@@ -14,7 +14,7 @@ if errorlevel 1 (
 )
 
 .venv\Scripts\pip install -r requirements.txt
-.venv\Scripts\python.exe toolsetch_vendor.py
+.venv\Scripts\python.exe tools\fetch_vendor.py
 if errorlevel 1 exit /b 1
 
 echo Gerando executavel SystemMonitorAlexa.exe...
