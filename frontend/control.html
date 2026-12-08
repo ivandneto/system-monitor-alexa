@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>System Monitor Alexa — Painel de Controle</title>
-  <link rel="stylesheet" href="/css/control.css?v=8" />
+  <link rel="stylesheet" href="/css/control.css?v=9" />
 </head>
 <body>
   <div class="app-shell">
@@ -39,519 +39,578 @@
     <div class="workspace">
       <!-- Left Sidebar: Controls -->
       <aside class="controls-col">
-        <!-- Status Badges -->
-        <section class="panel-card">
-          <h2>Status dos Sensores</h2>
-          <div class="badge-row">
-            <span class="sensor-badge" id="badge-clients">Telas: 0</span>
-            <span class="sensor-badge" id="badge-gpu">GPU: --</span>
-            <span class="sensor-badge" id="badge-cpu">CPU: --</span>
-            <span class="sensor-badge" id="badge-fps">FPS: --</span>
-            <span class="sensor-badge" id="badge-admin">Admin: --</span>
-          </div>
-          <p class="hint" id="sensor-hint">
-            Os sensores são lidos pelo próprio app: nenhum programa extra precisa ficar aberto.
-          </p>
-        </section>
+        <nav class="panel-tabs" role="tablist" aria-label="Seções do painel">
+          <button type="button" class="panel-tab" role="tab" data-tab="sensors">Sensores</button>
+          <button type="button" class="panel-tab" role="tab" data-tab="appearance">Aparência</button>
+          <button type="button" class="panel-tab" role="tab" data-tab="display">Tela</button>
+          <button type="button" class="panel-tab" role="tab" data-tab="layout">Layout</button>
+          <button type="button" class="panel-tab" role="tab" data-tab="deck">Stream Deck</button>
+        </nav>
 
-        <!-- Theme Picker (Grouped by Category) -->
-        <section class="panel-card">
-          <div class="section-head">
-            <h2>Temas</h2>
-            <span class="chip" id="theme-count">10 temas</span>
-          </div>
-          <div class="cat-tabs" id="theme-cat-tabs"></div>
-          <div class="theme-groups" id="theme-grid"></div>
-        </section>
-
-        <!-- Theme Creator -->
-        <section class="panel-card">
-          <h2>Criador / Editor de Tema</h2>
-          <div class="form-grid">
-            <label class="field">
-              <span>Estilo Base</span>
-              <select id="cfg-theme">
-                <option value="cyberpunk">Cyberpunk (Angular + Neon)</option>
-                <option value="tarkov">Tarkov Tactical (Militar)</option>
-                <option value="minimal">Minimal OLED (Clean)</option>
-                <option value="neon">Neon Synth (Glow)</option>
-                <option value="matrix">Terminal HUD (Tático)</option>
-              </select>
-            </label>
-
-            <label class="field">
-              <span>Título no Topo</span>
-              <input type="text" id="cfg-brand-title" placeholder="CYBERPUNK // HUD" />
-            </label>
-
-            <div class="color-row">
-              <label class="color-field">
-                <span>Cor Principal</span>
-                <input type="color" id="cfg-accent" value="#00f0ff" />
-              </label>
-              <label class="color-field">
-                <span>Cor Secundária</span>
-                <input type="color" id="cfg-secondary" value="#fcee0a" />
-              </label>
-              <label class="color-field">
-                <span>Fundo</span>
-                <input type="color" id="cfg-bg" value="#050608" />
-              </label>
+        <!-- ===== Sensores ===== -->
+        <div class="tab-pane" data-pane="sensors" role="tabpanel">
+          <section class="panel-card">
+            <h2>Status dos Sensores</h2>
+            <div class="badge-row">
+              <span class="sensor-badge" id="badge-clients">Telas: 0</span>
+              <span class="sensor-badge" id="badge-gpu">GPU: --</span>
+              <span class="sensor-badge" id="badge-cpu">CPU: --</span>
+              <span class="sensor-badge" id="badge-fps">FPS: --</span>
+              <span class="sensor-badge" id="badge-admin">Admin: --</span>
             </div>
-
-            <button type="button" id="btn-auto-colors" class="btn btn-primary btn-sm">✨ Gerar Cores Automáticas pela Imagem/Vídeo</button>
-
-            <div class="two-col">
-              <label class="field">
-                <span>Categoria do Tema</span>
-                <input type="text" id="new-theme-category" list="category-suggestions" placeholder="Ex: Cyberpunk, Padrão, Anime..." value="Meus Temas" />
-                <datalist id="category-suggestions">
-                  <option value="Cyberpunk"></option>
-                  <option value="Edgerunners 1"></option>
-                  <option value="Edgerunners 2"></option>
-                  <option value="Tarkov"></option>
-                  <option value="Padrão"></option>
-                  <option value="Meus Temas"></option>
-                </datalist>
-              </label>
-              <label class="field">
-                <span>Nome do Tema</span>
-                <input type="text" id="new-theme-name" placeholder="Ex: Meu Setup" />
-              </label>
+            <p class="hint" id="sensor-hint">
+              Os sensores são lidos pelo próprio app: nenhum programa extra precisa ficar aberto.
+            </p>
+            <div class="sensor-live" id="sensor-live">
+              <p class="hint">Carregando leituras...</p>
             </div>
-            <button id="btn-save-theme" class="btn btn-accent">Salvar Novo Tema</button>
-          </div>
-        </section>
+          </section>
 
-        <!-- Wallpaper / Background Gallery -->
-        <section class="panel-card">
-          <div class="section-head">
-            <h2>Imagem / Vídeo de Fundo</h2>
-            <label class="btn btn-primary btn-sm upload-label">
-              + Enviar Img/GIF/MP4
-              <input type="file" id="bg-upload-input" accept="image/*,video/mp4,video/webm" hidden />
-            </label>
-          </div>
-          <div class="bg-grid" id="bg-grid"></div>
-          <div class="two-col" style="margin-top: 10px;">
-            <label class="field">
-              <span>Opacidade do Fundo (<strong id="bg-opacity-val">75%</strong>)</span>
-              <input type="range" id="cfg-bg-opacity" min="0" max="100" value="75" />
-            </label>
-            <label class="field">
-              <span>Desfoque (<strong id="bg-blur-val">0px</strong>)</span>
-              <input type="range" id="cfg-bg-blur" min="0" max="12" value="0" />
-            </label>
-          </div>
-          <label class="field" style="margin-top: 8px;">
-            <span>Opacidade dos Cards (<strong id="card-opacity-val">35%</strong>)</span>
-            <input type="range" id="cfg-card-opacity" min="0" max="95" value="35" />
-          </label>
-        </section>
-
-        <!-- Hardware Labels & Display Settings -->
-        <section class="panel-card">
-          <h2>Personalização &amp; Tela</h2>
-          <div class="form-grid">
-            <label class="field">
-              <span>Nome da CPU</span>
-              <input type="text" id="cfg-cpu-label" placeholder="Ryzen 7 - 5700X" />
-            </label>
-            <label class="field">
-              <span>Nome da GPU</span>
-              <input type="text" id="cfg-gpu-label" placeholder="RTX 4070 SUPER" />
-            </label>
-
-            <div class="two-col">
-              <label class="field">
-                <span>Rotação da Tela</span>
-                <select id="cfg-rotation">
-                  <option value="0">0° (Horizontal)</option>
-                  <option value="90">90° (Vertical / Quadro)</option>
-                  <option value="180">180° (Invertida)</option>
-                  <option value="270">270° (Vertical Invertida)</option>
-                </select>
-              </label>
-
-              <label class="field">
-                <span>Atualização</span>
-                <select id="cfg-refresh">
-                  <option value="500">0.5s (Rápido)</option>
-                  <option value="1000">1.0s (Padrão)</option>
-                  <option value="2000">2.0s (Econômico)</option>
-                </select>
-              </label>
-            </div>
-
-            <div class="two-col">
-              <label class="field">
-                <span>Unidade de Rede</span>
-                <select id="cfg-net-unit">
-                  <option value="MB/s">MB/s</option>
-                  <option value="Mbps">Mbps</option>
-                </select>
-              </label>
-
-              <label class="field">
-                <span>Brilho (<strong id="brightness-val">100%</strong>)</span>
-                <input type="range" id="cfg-brightness" min="15" max="100" value="100" />
-              </label>
-            </div>
-
-            <label class="field">
-              <span>Tamanho dos Textos (<strong id="font-scale-val">100%</strong>)</span>
-              <input type="range" id="cfg-font-scale" min="70" max="160" value="100" />
-            </label>
-
-            <div class="check-row">
-              <label class="check-item">
-                <input type="checkbox" id="cfg-show-gauges" checked />
-                <span>Medidores Circulares</span>
-              </label>
-              <label class="check-item">
-                <input type="checkbox" id="cfg-show-charts" checked />
-                <span>Gráficos ao Vivo</span>
-              </label>
-              <label class="check-item">
-                <input type="checkbox" id="cfg-show-disk" checked />
-                <span>Card SSD/Disco</span>
-              </label>
-              <label class="check-item">
-                <input type="checkbox" id="cfg-show-fps" checked />
-                <span>Barra FPS / Frametime</span>
-              </label>
-              <label class="check-item">
-                <input type="checkbox" id="cfg-fps-auto-hide" />
-                <span>Só mostrar FPS em jogo</span>
-              </label>
-              <label class="check-item">
-                <input type="checkbox" id="cfg-demo-fps" />
-                <span>Simular Jogo (Demo FPS)</span>
-              </label>
-              <label class="check-item">
-                <input type="checkbox" id="cfg-show-clock" checked />
-                <span>Relógio</span>
-              </label>
-              <label class="check-item">
-                <input type="checkbox" id="cfg-show-seconds" />
-                <span>Segundos</span>
-              </label>
-              <label class="check-item">
-                <input type="checkbox" id="cfg-keep-awake" checked />
-                <span>Keep Awake</span>
-              </label>
-            </div>
-
-            <div class="field" style="margin-top: 6px;">
-              <span>Discos / SSDs para Exibir</span>
-              <div class="check-row" id="disk-selector"></div>
-            </div>
-
-            <label class="field" style="margin-top: 6px;">
-              <span>Ping: servidor medido (deixe vazio para desligar)</span>
-              <input type="text" id="cfg-ping-host" placeholder="1.1.1.1" maxlength="253" />
-            </label>
-
-            <div class="field" style="margin-top: 6px;">
-              <span>Nomes dos Fans (como aparecem no HUD)</span>
-              <div class="fan-names" id="fan-names">
-                <p class="hint">Nenhum fan lido ainda. Abra o app como administrador.</p>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- Studio Mode: Freeform Drag & Resize + Avatar + Sensores avulsos -->
-        <section class="panel-card studio-panel">
-          <div class="section-head">
-            <h2>Modo Estúdio (Arrastar &amp; Redimensionar)</h2>
-            <label class="check-item">
-              <input type="checkbox" id="cfg-studio-mode" />
-              <span>Ativar</span>
-            </label>
-          </div>
-          <p class="hint" style="margin-bottom: 10px;">
-            Ative para arrastar e redimensionar qualquer bloco direto no <strong>Preview ao Vivo</strong> à direita (e sincronizar na hora com a Echo Show).
-          </p>
-
-          <div id="studio-tools" class="studio-tools">
-            <div class="field">
-              <span>Adicionar Bloco Padrão</span>
-              <div class="studio-btn-row" id="studio-add-std">
-                <button type="button" class="btn btn-sm" data-add="cpu">+ CPU</button>
-                <button type="button" class="btn btn-sm" data-add="gpu">+ GPU</button>
-                <button type="button" class="btn btn-sm" data-add="ram">+ RAM</button>
-                <button type="button" class="btn btn-sm" data-add="fps">+ FPS</button>
-                <button type="button" class="btn btn-sm" data-add="frametime">+ Frametime</button>
-                <button type="button" class="btn btn-sm" data-add="disk">+ Discos</button>
-                <button type="button" class="btn btn-sm" data-add="net">+ Rede</button>
-                <button type="button" class="btn btn-sm" data-add="nowplaying">+ Tocando Agora</button>
-                <button type="button" class="btn btn-sm" data-add="playback">+ Reprodução</button>
-                <button type="button" class="btn btn-sm" data-add="volume">+ Volume</button>
-                <button type="button" class="btn btn-sm" data-add="deck">+ Stream Deck</button>
-                <button type="button" class="btn btn-sm" data-add="procs">+ Top Processos</button>
-                <button type="button" class="btn btn-sm" data-add="powerfans">+ Energia/Fans</button>
-                <button type="button" class="btn btn-sm" data-add="clock">+ Topo/Relógio</button>
-              </div>
-            </div>
-
-            <!-- Modular Mini-Widgets Builder (CPU / GPU / RAM separated!) -->
-            <div class="field" style="margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--ui-border);">
-              <span>Mini-Blocos Modulares (CPU / GPU / RAM Separados)</span>
-              <div class="two-col" style="margin-top: 4px;">
-                <select id="mw-metric-select">
-                  <option value="cpu_usage">CPU — Uso (%)</option>
-                  <option value="cpu_temp">CPU — Temperatura (°C)</option>
-                  <option value="cpu_freq">CPU — Clock (GHz)</option>
-                  <option value="gpu_usage">GPU — Uso (%)</option>
-                  <option value="gpu_temp">GPU — Temperatura (°C)</option>
-                  <option value="gpu_vram">GPU — VRAM (GB)</option>
-                  <option value="gpu_clock">GPU — Clock (MHz)</option>
-                  <option value="gpu_power">GPU — Energia (W)</option>
-                  <option value="ram_usage">RAM — Uso (%)</option>
-                  <option value="ram_gb">RAM — Em Uso (GB)</option>
-                </select>
-                <select id="mw-style-select">
-                  <option value="gauge">Anel Circular</option>
-                  <option value="value">Número Grande</option>
-                  <option value="chart">Gráfico ao Vivo</option>
-                  <option value="bar">Barra (Horiz / Vert)</option>
-                </select>
-              </div>
-              <button type="button" id="btn-add-miniwidget" class="btn btn-primary btn-sm" style="margin-top: 6px;">+ Adicionar Mini-Bloco</button>
-            </div>
-
-            <!-- Per-Block Properties Inspector -->
-            <div class="field" id="block-inspector-wrap" style="margin-top: 10px; padding: 10px; border-radius: 10px; background: rgba(0, 229, 255, 0.05); border: 1px solid rgba(0, 229, 255, 0.25);">
-              <div class="section-head" style="margin-bottom: 6px;">
-                <span style="color: var(--ui-accent); font-weight: 700;">⚙ Inspector do Bloco</span>
-                <span class="chip" id="insp-blk-name">Nenhum selecionado</span>
-              </div>
-              <p class="hint" id="insp-empty-hint" style="margin: 0;">
-                Clique em qualquer bloco no <strong>Preview ao Vivo</strong> à direita para personalizar cor, borda, fonte, opacidade e itens internos só daquele bloco!
-              </p>
-              <div id="insp-controls" style="display: none; flex-direction: column; gap: 8px; margin-top: 6px;">
-                <div class="two-col">
-                  <label class="check-item">
-                    <input type="checkbox" id="insp-use-accent" />
-                    <span>Cor Principal</span>
-                    <input type="color" id="insp-accent" value="#00f0ff" style="width: 28px; height: 22px; margin-left: auto;" />
-                  </label>
-                  <label class="check-item">
-                    <input type="checkbox" id="insp-use-secondary" />
-                    <span>Secundária</span>
-                    <input type="color" id="insp-secondary" value="#fcee0a" style="width: 28px; height: 22px; margin-left: auto;" />
-                  </label>
-                </div>
-
+          <section class="panel-card">
+            <h2>Hardware no HUD</h2>
+            <div class="form-grid">
+              <div class="two-col">
                 <label class="field">
-                  <span>Opacidade do Bloco (<strong id="insp-opacity-val">Tema</strong>)</span>
-                  <input type="range" id="insp-opacity" min="0" max="95" value="35" />
+                  <span>Nome da CPU</span>
+                  <input type="text" id="cfg-cpu-label" placeholder="Ryzen 7 - 5700X" />
                 </label>
-
                 <label class="field">
-                  <span>Tamanho do Texto (<strong id="insp-font-val">Tema</strong>)</span>
-                  <input type="range" id="insp-font" min="70" max="160" value="100" />
+                  <span>Nome da GPU</span>
+                  <input type="text" id="cfg-gpu-label" placeholder="RTX 4070 SUPER" />
                 </label>
-
-                <label class="field" id="insp-title-wrap" style="display: none;">
-                  <span>Rótulo do Mini-Bloco</span>
-                  <input type="text" id="insp-title" placeholder="Ex: CPU TEMP" />
-                </label>
-
-                <label class="check-item">
-                  <input type="checkbox" id="insp-no-border" />
-                  <span>Sem borda / Flutuante (transparente sobre o fundo)</span>
-                </label>
-
-                <div id="insp-card-parts" style="display: none; flex-direction: column; gap: 4px; padding-top: 6px; border-top: 1px solid var(--ui-border);">
-                  <span style="font-size: 0.74rem; color: var(--ui-muted);">Elementos visíveis neste Card:</span>
-                  <div class="check-row">
-                    <label class="check-item"><input type="checkbox" id="insp-show-head" checked /><span>Cabeçalho</span></label>
-                    <label class="check-item"><input type="checkbox" id="insp-show-gauge" checked /><span>Anel</span></label>
-                    <label class="check-item"><input type="checkbox" id="insp-show-hero" checked /><span>Temp/Hero</span></label>
-                    <label class="check-item"><input type="checkbox" id="insp-show-mini" checked /><span>Clock/Stats</span></label>
-                    <label class="check-item"><input type="checkbox" id="insp-show-chart" checked /><span>Gráfico</span></label>
-                    <label class="check-item"><input type="checkbox" id="insp-show-bar" checked /><span>Barra</span></label>
-                  </div>
-                </div>
-
-                <div class="studio-btn-row" style="margin-top: 4px;">
-                  <button type="button" id="btn-insp-reset" class="btn btn-ghost btn-sm">Resetar Estilo do Bloco</button>
+              </div>
+              <div class="field" style="margin-top: 6px;">
+                <span>Discos / SSDs para Exibir</span>
+                <div class="check-row" id="disk-selector"></div>
+              </div>
+              <div class="field" style="margin-top: 6px;">
+                <span>Nomes dos Fans (como aparecem no HUD)</span>
+                <div class="fan-names" id="fan-names">
+                  <p class="hint">Nenhum fan lido ainda. Abra o app como administrador.</p>
                 </div>
               </div>
             </div>
+          </section>
 
-            <div class="field" style="margin-top: 10px;">
-              <span>Múltiplas Telas (Swipe na Echo Show)</span>
-              <div class="studio-btn-row" id="studio-page-tabs" style="margin-bottom: 6px;"></div>
-              <div class="studio-btn-row">
-                <input type="text" id="new-page-name" placeholder="Nome da tela (ex: Música)" style="flex: 1; min-width: 110px;" />
-                <button type="button" id="btn-add-page" class="btn btn-primary btn-sm">+ Nova Tela</button>
-                <button type="button" id="btn-del-page" class="btn btn-ghost btn-sm">Remover</button>
-              </div>
-            </div>
-
-            <div class="field" style="margin-top: 10px;">
-              <span>Perfis de Layout Salvos</span>
-              <div class="studio-btn-row">
-                <input type="text" id="layout-name-input" placeholder="Ex: Layout Tarkov" style="flex: 1; min-width: 110px;" />
-                <button type="button" id="btn-save-layout" class="btn btn-accent btn-sm">Salvar Layout</button>
-              </div>
-              <div class="studio-btn-row" id="saved-layouts-list" style="margin-top: 6px;"></div>
-            </div>
-
-            <div class="field" style="margin-top: 10px;">
-              <span>Adicionar Avatar / Vídeo (PNG, GIF, MP4, WebM)</span>
-              <div class="studio-btn-row">
-                <label class="btn btn-primary btn-sm upload-label">
-                  + Enviar Avatar / Vídeo
-                  <input type="file" id="studio-avatar-input" accept="image/*,video/mp4,video/webm" hidden />
+          <section class="panel-card">
+            <h2>Rede &amp; Ping</h2>
+            <div class="form-grid">
+              <div class="two-col">
+                <label class="field">
+                  <span>Unidade de Rede</span>
+                  <select id="cfg-net-unit">
+                    <option value="MB/s">MB/s</option>
+                    <option value="Mbps">Mbps</option>
+                  </select>
                 </label>
-                <label class="check-item">
-                  <input type="checkbox" id="studio-avatar-framed" />
-                  <span>Com moldura</span>
+                <label class="field">
+                  <span>Servidor do ping</span>
+                  <input type="text" id="cfg-ping-host" placeholder="1.1.1.1" maxlength="253" />
                 </label>
               </div>
+              <p class="hint">Deixe o servidor vazio para desligar o ping. Para ver no HUD, o layout precisa ter o bloco de Rede.</p>
             </div>
+          </section>
 
-            <div class="field" style="margin-top: 10px;">
-              <span>Adicionar Sensor Avulso</span>
+          <section class="panel-card">
+            <h2>Alertas Térmicos</h2>
+            <div class="form-grid">
+              <label class="check-item">
+                <input type="checkbox" id="cfg-alert-enabled" checked />
+                <span>Pulsar borda vermelha em superaquecimento</span>
+              </label>
+              <div class="two-col">
+                <label class="field">
+                  <span>Limite CPU (°C)</span>
+                  <input type="number" id="cfg-alert-cpu" min="50" max="110" value="85" />
+                </label>
+                <label class="field">
+                  <span>Limite GPU (°C)</span>
+                  <input type="number" id="cfg-alert-gpu" min="50" max="110" value="82" />
+                </label>
+              </div>
+              <div class="two-col">
+                <label class="field">
+                  <span>Limite Hot Spot GPU (°C)</span>
+                  <input type="number" id="cfg-alert-hotspot" min="60" max="115" value="95" />
+                </label>
+                <label class="field">
+                  <span>Limite SSD / HD (°C)</span>
+                  <input type="number" id="cfg-alert-disk" min="40" max="90" value="70" />
+                </label>
+              </div>
+              <p class="hint">O número fica amarelo 10 °C antes do limite e vermelho ao atingi-lo.</p>
+            </div>
+          </section>
+
+          <section class="panel-card">
+            <h2>Sensores Avulsos</h2>
+            <p class="hint" style="margin-bottom: 8px;">
+              Qualquer leitura da lista (voltagens, clocks por núcleo, NVMe...) vira um bloco próprio no Modo Estúdio.
+            </p>
+            <div class="form-grid">
               <input type="text" id="sensor-search" placeholder="Filtrar sensor (ex: Volt, Fan, Power, NVMe, Temp)..." />
-              <select id="sensor-select" style="margin-top: 6px;">
+              <select id="sensor-select">
                 <option value="">Carregando sensores...</option>
               </select>
-              <div class="studio-btn-row" style="margin-top: 6px;">
+              <div class="studio-btn-row">
                 <button type="button" id="btn-add-sensor" class="btn btn-accent btn-sm">+ Adicionar Sensor</button>
                 <button type="button" id="btn-refresh-sensors" class="btn btn-sm">Atualizar Lista</button>
-                <button type="button" id="btn-reset-studio" class="btn btn-ghost btn-sm">Resetar Layout</button>
               </div>
             </div>
-          </div>
-        </section>
+          </section>
+        </div>
 
-        <!-- Thermal Alerts & Auto Night Mode -->
-        <section class="panel-card">
-          <h2>Alertas Térmicos &amp; Modo Noturno</h2>
-          <div class="form-grid">
-            <label class="check-item">
-              <input type="checkbox" id="cfg-alert-enabled" checked />
-              <span>Pulsar borda vermelha em superaquecimento</span>
-            </label>
-            <div class="two-col">
-              <label class="field">
-                <span>Limite CPU (°C)</span>
-                <input type="number" id="cfg-alert-cpu" min="50" max="110" value="85" />
-              </label>
-              <label class="field">
-                <span>Limite GPU (°C)</span>
-                <input type="number" id="cfg-alert-gpu" min="50" max="110" value="82" />
-              </label>
+        <!-- ===== Aparência ===== -->
+        <div class="tab-pane" data-pane="appearance" role="tabpanel">
+          <!-- Theme Picker (Grouped by Category) -->
+          <section class="panel-card">
+            <div class="section-head">
+              <h2>Temas</h2>
+              <span class="chip" id="theme-count">10 temas</span>
             </div>
-            <div class="two-col">
-              <label class="field">
-                <span>Limite Hot Spot GPU (°C)</span>
-                <input type="number" id="cfg-alert-hotspot" min="60" max="115" value="95" />
-              </label>
-              <label class="field">
-                <span>Limite SSD / HD (°C)</span>
-                <input type="number" id="cfg-alert-disk" min="40" max="90" value="70" />
-              </label>
-            </div>
-            <p class="hint">O número fica amarelo 10 °C antes do limite e vermelho ao atingi-lo.</p>
+            <div class="cat-tabs" id="theme-cat-tabs"></div>
+            <div class="theme-groups" id="theme-grid"></div>
+          </section>
 
-            <label class="check-item" style="margin-top: 6px;">
-              <input type="checkbox" id="cfg-night-enabled" />
-              <span>Modo Noturno Automático (Auto-Dim)</span>
-            </label>
-            <div class="two-col">
+          <!-- Theme Creator -->
+          <section class="panel-card">
+            <h2>Criador / Editor de Tema</h2>
+            <div class="form-grid">
               <label class="field">
-                <span>Início</span>
-                <input type="time" id="cfg-night-start" value="23:00" />
-              </label>
-              <label class="field">
-                <span>Fim</span>
-                <input type="time" id="cfg-night-end" value="07:00" />
-              </label>
-            </div>
-            <label class="field">
-              <span>Brilho Noturno (<strong id="night-brightness-val">35%</strong>)</span>
-              <input type="range" id="cfg-night-brightness" min="15" max="80" value="35" />
-            </label>
-          </div>
-        </section>
-
-        <!-- Auto-Profile by Game -->
-        <section class="panel-card">
-          <h2>Auto-Profile por Jogo</h2>
-          <p class="hint" style="margin-bottom: 8px;">
-            Troca o tema (e layout) automaticamente quando o jogo abre e volta ao normal quando fecha.
-          </p>
-          <div class="form-grid">
-            <label class="field">
-              <span>Nome do jogo / executável (ex: EscapeFromTarkov, Cyberpunk2077, Valheim)</span>
-              <input type="text" id="ap-app-input" placeholder="EscapeFromTarkov" />
-            </label>
-            <div class="two-col">
-              <label class="field">
-                <span>Tema ao abrir</span>
-                <select id="ap-theme-select"></select>
-              </label>
-              <label class="field">
-                <span>Layout (opcional)</span>
-                <select id="ap-layout-select">
-                  <option value="">Manter atual</option>
+                <span>Estilo Base</span>
+                <select id="cfg-theme">
+                  <option value="cyberpunk">Cyberpunk (Angular + Neon)</option>
+                  <option value="tarkov">Tarkov Tactical (Militar)</option>
+                  <option value="minimal">Minimal OLED (Clean)</option>
+                  <option value="neon">Neon Synth (Glow)</option>
+                  <option value="matrix">Terminal HUD (Tático)</option>
                 </select>
               </label>
-            </div>
-            <button type="button" id="btn-add-ap" class="btn btn-primary btn-sm">+ Adicionar Regra</button>
-            <div id="ap-rules-list" style="display: flex; flex-direction: column; gap: 6px; margin-top: 4px;"></div>
-          </div>
-        </section>
 
-        <!-- Stream Deck Button Customizer -->
-        <section class="panel-card">
-          <h2>Botões do Stream Deck Touch</h2>
-          <div class="form-grid">
-            <div id="deck-btn-list" style="display: flex; flex-wrap: wrap; gap: 6px;"></div>
-            <div class="two-col" style="margin-top: 6px;">
               <label class="field">
-                <span>Rótulo</span>
-                <input type="text" id="deck-new-label" placeholder="Ex: DISCORD" />
+                <span>Título no Topo</span>
+                <input type="text" id="cfg-brand-title" placeholder="CYBERPUNK // HUD" />
               </label>
-              <label class="field">
-                <span>Ação</span>
-                <select id="deck-new-action">
-                  <option value="hotkey">Atalho de Teclado</option>
-                  <option value="launch">Abrir App / URL</option>
-                  <option value="mic_mute">Mutar Microfone</option>
-                  <option value="save_clip">Salvar Clipe (Alt+F10)</option>
-                  <option value="screenshot">Print Tela (Win+PrtSc)</option>
-                  <option value="sound_settings">Config. de Som</option>
-                  <option value="task_mgr">Gerenciador de Tarefas</option>
-                  <option value="show_desktop">Mostrar Área de Trabalho</option>
-                  <option value="lock_pc">Bloquear PC</option>
-                </select>
-              </label>
-            </div>
-            <label class="field">
-              <span>Atalho ou Caminho (ex: ctrl+shift+m ou https://...)</span>
-              <input type="text" id="deck-new-value" placeholder="ctrl+shift+m" />
-            </label>
-            <div class="field">
-              <span>Ícone do Botão (usa a cor do tema automaticamente)</span>
-              <div class="deck-icon-picker" id="deck-icon-picker"></div>
-              <div class="studio-btn-row" style="margin-top: 6px;">
-                <label class="btn btn-sm upload-label">
-                  + Subir Ícone (PNG/SVG)
-                  <input type="file" id="deck-icon-upload" accept="image/png,image/svg+xml,image/webp" hidden />
+
+              <div class="color-row">
+                <label class="color-field">
+                  <span>Cor Principal</span>
+                  <input type="color" id="cfg-accent" value="#00f0ff" />
                 </label>
-                <span class="hint" id="deck-custom-icon-label" style="margin:0;"></span>
+                <label class="color-field">
+                  <span>Cor Secundária</span>
+                  <input type="color" id="cfg-secondary" value="#fcee0a" />
+                </label>
+                <label class="color-field">
+                  <span>Fundo</span>
+                  <input type="color" id="cfg-bg" value="#050608" />
+                </label>
               </div>
+
+              <button type="button" id="btn-auto-colors" class="btn btn-primary btn-sm">✨ Gerar Cores Automáticas pela Imagem/Vídeo</button>
+
+              <div class="two-col">
+                <label class="field">
+                  <span>Categoria do Tema</span>
+                  <input type="text" id="new-theme-category" list="category-suggestions" placeholder="Ex: Cyberpunk, Padrão, Anime..." value="Meus Temas" />
+                  <datalist id="category-suggestions">
+                    <option value="Cyberpunk"></option>
+                    <option value="Edgerunners 1"></option>
+                    <option value="Edgerunners 2"></option>
+                    <option value="Tarkov"></option>
+                    <option value="Padrão"></option>
+                    <option value="Meus Temas"></option>
+                  </datalist>
+                </label>
+                <label class="field">
+                  <span>Nome do Tema</span>
+                  <input type="text" id="new-theme-name" placeholder="Ex: Meu Setup" />
+                </label>
+              </div>
+              <button id="btn-save-theme" class="btn btn-accent">Salvar Novo Tema</button>
             </div>
-            <button type="button" id="btn-add-deck" class="btn btn-accent btn-sm">+ Adicionar Botão</button>
-          </div>
-        </section>
+          </section>
+
+          <!-- Wallpaper / Background Gallery -->
+          <section class="panel-card">
+            <div class="section-head">
+              <h2>Imagem / Vídeo de Fundo</h2>
+              <label class="btn btn-primary btn-sm upload-label">
+                + Enviar Img/GIF/MP4
+                <input type="file" id="bg-upload-input" accept="image/*,video/mp4,video/webm" hidden />
+              </label>
+            </div>
+            <div class="bg-grid" id="bg-grid"></div>
+            <div class="two-col" style="margin-top: 10px;">
+              <label class="field">
+                <span>Opacidade do Fundo (<strong id="bg-opacity-val">75%</strong>)</span>
+                <input type="range" id="cfg-bg-opacity" min="0" max="100" value="75" />
+              </label>
+              <label class="field">
+                <span>Desfoque (<strong id="bg-blur-val">0px</strong>)</span>
+                <input type="range" id="cfg-bg-blur" min="0" max="12" value="0" />
+              </label>
+            </div>
+            <label class="field" style="margin-top: 8px;">
+              <span>Opacidade dos Cards (<strong id="card-opacity-val">35%</strong>)</span>
+              <input type="range" id="cfg-card-opacity" min="0" max="95" value="35" />
+            </label>
+          </section>
+        </div>
+
+        <!-- ===== Tela ===== -->
+        <div class="tab-pane" data-pane="display" role="tabpanel">
+          <section class="panel-card">
+            <h2>Tela</h2>
+            <div class="form-grid">
+              <div class="two-col">
+                <label class="field">
+                  <span>Rotação da Tela</span>
+                  <select id="cfg-rotation">
+                    <option value="0">0° (Horizontal)</option>
+                    <option value="90">90° (Vertical / Quadro)</option>
+                    <option value="180">180° (Invertida)</option>
+                    <option value="270">270° (Vertical Invertida)</option>
+                  </select>
+                </label>
+
+                <label class="field">
+                  <span>Atualização</span>
+                  <select id="cfg-refresh">
+                    <option value="500">0.5s (Rápido)</option>
+                    <option value="1000">1.0s (Padrão)</option>
+                    <option value="2000">2.0s (Econômico)</option>
+                  </select>
+                </label>
+              </div>
+              <div class="two-col">
+                <label class="field">
+                  <span>Brilho (<strong id="brightness-val">100%</strong>)</span>
+                  <input type="range" id="cfg-brightness" min="15" max="100" value="100" />
+                </label>
+                <label class="field">
+                  <span>Tamanho dos Textos (<strong id="font-scale-val">100%</strong>)</span>
+                  <input type="range" id="cfg-font-scale" min="70" max="160" value="100" />
+                </label>
+              </div>
+              <div class="check-row">
+                <label class="check-item">
+                  <input type="checkbox" id="cfg-keep-awake" checked />
+                  <span>Keep Awake</span>
+                </label>
+              </div>
+              <p class="hint">Keep Awake impede que a Echo Show apague a tela enquanto mostra o HUD.</p>
+            </div>
+          </section>
+
+          <section class="panel-card">
+            <h2>O que mostrar no HUD</h2>
+            <div class="check-row">
+                <label class="check-item">
+                  <input type="checkbox" id="cfg-show-gauges" checked />
+                  <span>Medidores Circulares</span>
+                </label>
+                <label class="check-item">
+                  <input type="checkbox" id="cfg-show-charts" checked />
+                  <span>Gráficos ao Vivo</span>
+                </label>
+                <label class="check-item">
+                  <input type="checkbox" id="cfg-show-disk" checked />
+                  <span>Card SSD/Disco</span>
+                </label>
+                <label class="check-item">
+                  <input type="checkbox" id="cfg-show-fps" checked />
+                  <span>Barra FPS / Frametime</span>
+                </label>
+                <label class="check-item">
+                  <input type="checkbox" id="cfg-fps-auto-hide" />
+                  <span>Só mostrar FPS em jogo</span>
+                </label>
+                <label class="check-item">
+                  <input type="checkbox" id="cfg-show-clock" checked />
+                  <span>Relógio</span>
+                </label>
+                <label class="check-item">
+                  <input type="checkbox" id="cfg-show-seconds" />
+                  <span>Segundos</span>
+                </label>
+            </div>
+          </section>
+
+          <section class="panel-card">
+            <h2>Modo Noturno</h2>
+            <div class="form-grid">
+              <label class="check-item" style="margin-top: 6px;">
+                <input type="checkbox" id="cfg-night-enabled" />
+                <span>Modo Noturno Automático (Auto-Dim)</span>
+              </label>
+              <div class="two-col">
+                <label class="field">
+                  <span>Início</span>
+                  <input type="time" id="cfg-night-start" value="23:00" />
+                </label>
+                <label class="field">
+                  <span>Fim</span>
+                  <input type="time" id="cfg-night-end" value="07:00" />
+                </label>
+              </div>
+              <label class="field">
+                <span>Brilho Noturno (<strong id="night-brightness-val">35%</strong>)</span>
+                <input type="range" id="cfg-night-brightness" min="15" max="80" value="35" />
+              </label>
+            </div>
+          </section>
+
+          <section class="panel-card">
+            <h2>Testes</h2>
+            <div class="check-row">
+                <label class="check-item">
+                  <input type="checkbox" id="cfg-demo-fps" />
+                  <span>Simular Jogo (Demo FPS)</span>
+                </label>
+            </div>
+            <p class="hint">Mostra um FPS de mentira para montar o layout sem abrir um jogo.</p>
+          </section>
+        </div>
+
+        <!-- ===== Layout ===== -->
+        <div class="tab-pane" data-pane="layout" role="tabpanel">
+          <!-- Modo Estúdio -->
+          <section class="panel-card studio-panel">
+            <div class="section-head">
+              <h2>Modo Estúdio (Arrastar &amp; Redimensionar)</h2>
+              <label class="check-item">
+                <input type="checkbox" id="cfg-studio-mode" />
+                <span>Ativar</span>
+              </label>
+            </div>
+            <p class="hint" style="margin-bottom: 10px;">
+              Ative para arrastar e redimensionar qualquer bloco direto no <strong>Preview ao Vivo</strong> à direita (e sincronizar na hora com a Echo Show).
+            </p>
+
+            <div id="studio-tools" class="studio-tools">
+              <div class="field">
+                <span>Adicionar Bloco Padrão</span>
+                <div class="studio-btn-row" id="studio-add-std">
+                  <button type="button" class="btn btn-sm" data-add="cpu">+ CPU</button>
+                  <button type="button" class="btn btn-sm" data-add="gpu">+ GPU</button>
+                  <button type="button" class="btn btn-sm" data-add="ram">+ RAM</button>
+                  <button type="button" class="btn btn-sm" data-add="fps">+ FPS</button>
+                  <button type="button" class="btn btn-sm" data-add="frametime">+ Frametime</button>
+                  <button type="button" class="btn btn-sm" data-add="disk">+ Discos</button>
+                  <button type="button" class="btn btn-sm" data-add="net">+ Rede</button>
+                  <button type="button" class="btn btn-sm" data-add="nowplaying">+ Tocando Agora</button>
+                  <button type="button" class="btn btn-sm" data-add="playback">+ Reprodução</button>
+                  <button type="button" class="btn btn-sm" data-add="volume">+ Volume</button>
+                  <button type="button" class="btn btn-sm" data-add="deck">+ Stream Deck</button>
+                  <button type="button" class="btn btn-sm" data-add="procs">+ Top Processos</button>
+                  <button type="button" class="btn btn-sm" data-add="powerfans">+ Energia/Fans</button>
+                  <button type="button" class="btn btn-sm" data-add="clock">+ Topo/Relógio</button>
+                </div>
+                <div class="studio-btn-row" style="margin-top: 6px;">
+                  <button type="button" id="btn-reset-studio" class="btn btn-ghost btn-sm">Resetar Layout</button>
+                </div>
+              </div>
+
+              <!-- Modular Mini-Widgets Builder (CPU / GPU / RAM separated!) -->
+              <div class="field" style="margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--ui-border);">
+                <span>Mini-Blocos Modulares (CPU / GPU / RAM Separados)</span>
+                <div class="two-col" style="margin-top: 4px;">
+                  <select id="mw-metric-select">
+                    <option value="cpu_usage">CPU — Uso (%)</option>
+                    <option value="cpu_temp">CPU — Temperatura (°C)</option>
+                    <option value="cpu_freq">CPU — Clock (GHz)</option>
+                    <option value="gpu_usage">GPU — Uso (%)</option>
+                    <option value="gpu_temp">GPU — Temperatura (°C)</option>
+                    <option value="gpu_vram">GPU — VRAM (GB)</option>
+                    <option value="gpu_clock">GPU — Clock (MHz)</option>
+                    <option value="gpu_power">GPU — Energia (W)</option>
+                    <option value="ram_usage">RAM — Uso (%)</option>
+                    <option value="ram_gb">RAM — Em Uso (GB)</option>
+                  </select>
+                  <select id="mw-style-select">
+                    <option value="gauge">Anel Circular</option>
+                    <option value="value">Número Grande</option>
+                    <option value="chart">Gráfico ao Vivo</option>
+                    <option value="bar">Barra (Horiz / Vert)</option>
+                  </select>
+                </div>
+                <button type="button" id="btn-add-miniwidget" class="btn btn-primary btn-sm" style="margin-top: 6px;">+ Adicionar Mini-Bloco</button>
+              </div>
+
+              <!-- Per-Block Properties Inspector -->
+              <div class="field" id="block-inspector-wrap" style="margin-top: 10px; padding: 10px; border-radius: 10px; background: rgba(0, 229, 255, 0.05); border: 1px solid rgba(0, 229, 255, 0.25);">
+                <div class="section-head" style="margin-bottom: 6px;">
+                  <span style="color: var(--ui-accent); font-weight: 700;">⚙ Inspector do Bloco</span>
+                  <span class="chip" id="insp-blk-name">Nenhum selecionado</span>
+                </div>
+                <p class="hint" id="insp-empty-hint" style="margin: 0;">
+                  Clique em qualquer bloco no <strong>Preview ao Vivo</strong> à direita para personalizar cor, borda, fonte, opacidade e itens internos só daquele bloco!
+                </p>
+                <div id="insp-controls" style="display: none; flex-direction: column; gap: 8px; margin-top: 6px;">
+                  <div class="two-col">
+                    <label class="check-item">
+                      <input type="checkbox" id="insp-use-accent" />
+                      <span>Cor Principal</span>
+                      <input type="color" id="insp-accent" value="#00f0ff" style="width: 28px; height: 22px; margin-left: auto;" />
+                    </label>
+                    <label class="check-item">
+                      <input type="checkbox" id="insp-use-secondary" />
+                      <span>Secundária</span>
+                      <input type="color" id="insp-secondary" value="#fcee0a" style="width: 28px; height: 22px; margin-left: auto;" />
+                    </label>
+                  </div>
+
+                  <label class="field">
+                    <span>Opacidade do Bloco (<strong id="insp-opacity-val">Tema</strong>)</span>
+                    <input type="range" id="insp-opacity" min="0" max="95" value="35" />
+                  </label>
+
+                  <label class="field">
+                    <span>Tamanho do Texto (<strong id="insp-font-val">Tema</strong>)</span>
+                    <input type="range" id="insp-font" min="70" max="160" value="100" />
+                  </label>
+
+                  <label class="field" id="insp-title-wrap" style="display: none;">
+                    <span>Rótulo do Mini-Bloco</span>
+                    <input type="text" id="insp-title" placeholder="Ex: CPU TEMP" />
+                  </label>
+
+                  <label class="check-item">
+                    <input type="checkbox" id="insp-no-border" />
+                    <span>Sem borda / Flutuante (transparente sobre o fundo)</span>
+                  </label>
+
+                  <div id="insp-card-parts" style="display: none; flex-direction: column; gap: 4px; padding-top: 6px; border-top: 1px solid var(--ui-border);">
+                    <span style="font-size: 0.74rem; color: var(--ui-muted);">Elementos visíveis neste Card:</span>
+                    <div class="check-row">
+                      <label class="check-item"><input type="checkbox" id="insp-show-head" checked /><span>Cabeçalho</span></label>
+                      <label class="check-item"><input type="checkbox" id="insp-show-gauge" checked /><span>Anel</span></label>
+                      <label class="check-item"><input type="checkbox" id="insp-show-hero" checked /><span>Temp/Hero</span></label>
+                      <label class="check-item"><input type="checkbox" id="insp-show-mini" checked /><span>Clock/Stats</span></label>
+                      <label class="check-item"><input type="checkbox" id="insp-show-chart" checked /><span>Gráfico</span></label>
+                      <label class="check-item"><input type="checkbox" id="insp-show-bar" checked /><span>Barra</span></label>
+                    </div>
+                  </div>
+
+                  <div class="studio-btn-row" style="margin-top: 4px;">
+                    <button type="button" id="btn-insp-reset" class="btn btn-ghost btn-sm">Resetar Estilo do Bloco</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="field" style="margin-top: 10px;">
+                <span>Múltiplas Telas (Swipe na Echo Show)</span>
+                <div class="studio-btn-row" id="studio-page-tabs" style="margin-bottom: 6px;"></div>
+                <div class="studio-btn-row">
+                  <input type="text" id="new-page-name" placeholder="Nome da tela (ex: Música)" style="flex: 1; min-width: 110px;" />
+                  <button type="button" id="btn-add-page" class="btn btn-primary btn-sm">+ Nova Tela</button>
+                  <button type="button" id="btn-del-page" class="btn btn-ghost btn-sm">Remover</button>
+                </div>
+              </div>
+
+              <div class="field" style="margin-top: 10px;">
+                <span>Perfis de Layout Salvos</span>
+                <div class="studio-btn-row">
+                  <input type="text" id="layout-name-input" placeholder="Ex: Layout Tarkov" style="flex: 1; min-width: 110px;" />
+                  <button type="button" id="btn-save-layout" class="btn btn-accent btn-sm">Salvar Layout</button>
+                </div>
+                <div class="studio-btn-row" id="saved-layouts-list" style="margin-top: 6px;"></div>
+              </div>
+
+              <div class="field" style="margin-top: 10px;">
+                <span>Adicionar Avatar / Vídeo (PNG, GIF, MP4, WebM)</span>
+                <div class="studio-btn-row">
+                  <label class="btn btn-primary btn-sm upload-label">
+                    + Enviar Avatar / Vídeo
+                    <input type="file" id="studio-avatar-input" accept="image/*,video/mp4,video/webm" hidden />
+                  </label>
+                  <label class="check-item">
+                    <input type="checkbox" id="studio-avatar-framed" />
+                    <span>Com moldura</span>
+                  </label>
+                </div>
+              </div>
+
+            </div>
+          </section>
+
+          <!-- Auto-Profile by Game -->
+          <section class="panel-card">
+            <h2>Auto-Profile por Jogo</h2>
+            <p class="hint" style="margin-bottom: 8px;">
+              Troca o tema (e layout) automaticamente quando o jogo abre e volta ao normal quando fecha.
+            </p>
+            <div class="form-grid">
+              <label class="field">
+                <span>Nome do jogo / executável (ex: EscapeFromTarkov, Cyberpunk2077, Valheim)</span>
+                <input type="text" id="ap-app-input" placeholder="EscapeFromTarkov" />
+              </label>
+              <div class="two-col">
+                <label class="field">
+                  <span>Tema ao abrir</span>
+                  <select id="ap-theme-select"></select>
+                </label>
+                <label class="field">
+                  <span>Layout (opcional)</span>
+                  <select id="ap-layout-select">
+                    <option value="">Manter atual</option>
+                  </select>
+                </label>
+              </div>
+              <button type="button" id="btn-add-ap" class="btn btn-primary btn-sm">+ Adicionar Regra</button>
+              <div id="ap-rules-list" style="display: flex; flex-direction: column; gap: 6px; margin-top: 4px;"></div>
+            </div>
+          </section>
+        </div>
+
+        <!-- ===== Stream Deck ===== -->
+        <div class="tab-pane" data-pane="deck" role="tabpanel">
+          <!-- Stream Deck Button Customizer -->
+          <section class="panel-card">
+            <h2>Botões do Stream Deck Touch</h2>
+            <div class="form-grid">
+              <div id="deck-btn-list" style="display: flex; flex-wrap: wrap; gap: 6px;"></div>
+              <div class="two-col" style="margin-top: 6px;">
+                <label class="field">
+                  <span>Rótulo</span>
+                  <input type="text" id="deck-new-label" placeholder="Ex: DISCORD" />
+                </label>
+                <label class="field">
+                  <span>Ação</span>
+                  <select id="deck-new-action">
+                    <option value="hotkey">Atalho de Teclado</option>
+                    <option value="launch">Abrir App / URL</option>
+                    <option value="mic_mute">Mutar Microfone</option>
+                    <option value="save_clip">Salvar Clipe (Alt+F10)</option>
+                    <option value="screenshot">Print Tela (Win+PrtSc)</option>
+                    <option value="sound_settings">Config. de Som</option>
+                    <option value="task_mgr">Gerenciador de Tarefas</option>
+                    <option value="show_desktop">Mostrar Área de Trabalho</option>
+                    <option value="lock_pc">Bloquear PC</option>
+                  </select>
+                </label>
+              </div>
+              <label class="field">
+                <span>Atalho ou Caminho (ex: ctrl+shift+m ou https://...)</span>
+                <input type="text" id="deck-new-value" placeholder="ctrl+shift+m" />
+              </label>
+              <div class="field">
+                <span>Ícone do Botão (usa a cor do tema automaticamente)</span>
+                <div class="deck-icon-picker" id="deck-icon-picker"></div>
+                <div class="studio-btn-row" style="margin-top: 6px;">
+                  <label class="btn btn-sm upload-label">
+                    + Subir Ícone (PNG/SVG)
+                    <input type="file" id="deck-icon-upload" accept="image/png,image/svg+xml,image/webp" hidden />
+                  </label>
+                  <span class="hint" id="deck-custom-icon-label" style="margin:0;"></span>
+                </div>
+              </div>
+              <button type="button" id="btn-add-deck" class="btn btn-accent btn-sm">+ Adicionar Botão</button>
+            </div>
+          </section>
+        </div>
       </aside>
 
       <!-- Right Column: Live Echo Show Preview -->
@@ -595,6 +654,6 @@
   </div>
 
   <div id="toast" class="toast"></div>
-  <script src="/js/control.js?v=28"></script>
+  <script src="/js/control.js?v=29"></script>
 </body>
 </html>

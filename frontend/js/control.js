@@ -161,6 +161,117 @@
   let previewTargetH = 600;
   let saveTimer = null;
 
+  // --- Abas do painel (a aba aberta fica guardada neste navegador) ---
+  const TAB_KEY = "control.activeTab";
+  const tabButtons = Array.from(document.querySelectorAll(".panel-tab"));
+  const tabPanes = Array.from(document.querySelectorAll(".tab-pane"));
+  let activeTab = "sensors";
+
+  function showTab(name, loadLive = true) {
+    if (!tabPanes.some((pane) => pane.dataset.pane === name)) name = "sensors";
+    activeTab = name;
+    tabButtons.forEach((btn) => {
+      const on = btn.dataset.tab === name;
+      btn.classList.toggle("active", on);
+      btn.setAttribute("aria-selected", on ? "true" : "false");
+    });
+    tabPanes.forEach((pane) => {
+      pane.hidden = pane.dataset.pane !== name;
+    });
+    try {
+      localStorage.setItem(TAB_KEY, name);
+    } catch (_err) {}
+    if (loadLive && name === "sensors") refreshSensorLive();
+  }
+
+  tabButtons.forEach((btn) => btn.addEventListener("click", () => showTab(btn.dataset.tab)));
+
+  function escapeHtml(text) {
+    return String(text ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  }
+
+  // --- Leituras ao vivo na aba Sensores: mostra o que está chegando e o que falta ---
+  function liveRow(label, value, state) {
+    return `<div class="live-row ${state}"><span class="live-label">${label}</span><span class="live-val">${value}</span></div>`;
+  }
+
+  function liveChips(items) {
+    return `<div class="live-chips">${items
+      .map((it) => `<span class="live-chip ${it.ok ? "" : "missing"}">${it.text}</span>`)
+      .join("")}</div>`;
+  }
+
+  function renderSensorLive(m) {
+    const box = document.getElementById("sensor-live");
+    if (!box || !m) return;
+    const num = (v) => typeof v === "number";
+    const r = (v) => Math.round(v);
+    const join = (parts) => parts.filter(Boolean).join(" · ");
+    const rows = [];
+
+    const cpu = m.cpu || {};
+    rows.push(liveRow(
+      "CPU",
+      num(cpu.temp)
+        ? join([`${r(cpu.temp)}°C`, num(cpu.power_w) && `${r(cpu.power_w)} W`, num(cpu.freq_ghz) && `${cpu.freq_ghz.toFixed(2)} GHz`])
+        : "sem temperatura nem watts",
+      num(cpu.temp) ? "ok" : "missing",
+    ));
+
+    const gpu = m.gpu || {};
+    rows.push(liveRow(
+      "GPU",
+      num(gpu.temp)
+        ? join([
+          `${r(gpu.temp)}°C`,
+          num(gpu.hotspot_temp) && `HS ${r(gpu.hotspot_temp)}°`,
+          num(gpu.mem_temp) && `MEM ${r(gpu.mem_temp)}°`,
+          num(gpu.power_w) && `${r(gpu.power_w)} W`,
+        ])
+        : "sem leitura",
+      num(gpu.temp) ? "ok" : "missing",
+    ));
+
+    const fps = m.fps || {};
+    const pmOn = Boolean((m.sources || {}).presentmon);
+    rows.push(liveRow(
+      "FPS",
+      fps.active ? `${escapeHtml(fps.app)} · ${fps.current} FPS` : (pmOn ? "aguardando um jogo em primeiro plano" : "desligado (precisa de administrador)"),
+      fps.active || pmOn ? "ok" : "missing",
+    ));
+
+    const pingHost = String(currentConfig.ping_host || "").trim();
+    const ping = (m.net || {}).ping_ms;
+    rows.push(liveRow(
+      "Ping",
+      !pingHost ? "desligado" : (num(ping) ? `${ping} ms (${escapeHtml(pingHost)})` : `sem resposta de ${escapeHtml(pingHost)}`),
+      !pingHost ? "off" : (num(ping) ? "ok" : "missing"),
+    ));
+
+    const disks = Array.isArray(m.disks) ? m.disks : [];
+    let html = rows.join("");
+    if (disks.length) {
+      html += `<div class="live-group">SSDs / HDs</div>` + liveChips(disks.map((d) => ({
+        text: `${escapeHtml(d.id)} ${num(d.temp) ? `${r(d.temp)}°C` : "sem temp."}`,
+        ok: num(d.temp),
+      })));
+    }
+    const fans = ((m.power_fans || {}).fans) || [];
+    const names = currentConfig.fan_labels || {};
+    html += `<div class="live-group">Fans</div>` + (fans.length
+      ? liveChips(fans.map((f) => ({ text: `${escapeHtml(names[f.id] || f.label)} ${f.rpm} RPM`, ok: true })))
+      : liveChips([{ text: "nenhum fan lido", ok: false }]));
+    box.innerHTML = html;
+  }
+
+  async function refreshSensorLive() {
+    if (activeTab !== "sensors") return;
+    try {
+      const res = await fetch("/api/metrics");
+      renderSensorLive(await res.json());
+    } catch (_err) {}
+  }
+
   function showToast(msg) {
     els.toast.textContent = msg;
     els.toast.classList.add("show");
@@ -761,7 +872,9 @@
       h: 16,
     });
     pushConfigDebounced(true);
-    showToast(`Sensor "${item.label}" adicionado!`);
+    showToast(currentConfig.studio_mode
+      ? `Sensor "${item.label}" adicionado!`
+      : `Sensor "${item.label}" adicionado. Ative o Modo Estúdio (aba Layout) para vê-lo no HUD.`);
   });
 
   els.btnResetStudio.addEventListener("click", () => {
@@ -1552,11 +1665,18 @@
 
   // Init
   (async function init() {
+    let savedTab = "sensors";
+    try {
+      savedTab = localStorage.getItem(TAB_KEY) || "sensors";
+    } catch (_err) {}
+    showTab(savedTab, false);
     const cfgRes = await fetch("/api/config", { cache: "no-store" });
     const cfg = await cfgRes.json();
     syncFormFromConfig(cfg);
+    refreshSensorLive();
     await Promise.all([loadThemes(), loadBackgrounds(), loadSensorCatalog(), refreshInfo()]);
     resizePreview();
     setInterval(refreshInfo, 3000);
+    setInterval(refreshSensorLive, 2000);
   })();
 })();
