@@ -16,12 +16,27 @@ if str(ROOT_DIR) not in sys.path:
 
 # pythonw.exe sets stdout/stderr to None; redirect to a log file so uvicorn/logging never crash
 LOG_PATH = ROOT_DIR / "tray_app.log"
+LOG_MAX_BYTES = 1024 * 1024
 if sys.stdout is None or sys.stderr is None:
+    # Mantém só a sessão anterior: o log nunca cresce sem limite.
+    try:
+        if LOG_PATH.exists() and LOG_PATH.stat().st_size > LOG_MAX_BYTES:
+            LOG_PATH.replace(LOG_PATH.with_suffix(".log.1"))
+    except OSError:
+        pass
     _log_file = open(LOG_PATH, "a", encoding="utf-8", buffering=1)
     if sys.stdout is None:
         sys.stdout = _log_file
     if sys.stderr is None:
         sys.stderr = _log_file
+
+import logging  # noqa: E402
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+    stream=sys.stderr,
+)
 
 import pystray  # noqa: E402
 import uvicorn  # noqa: E402
@@ -269,7 +284,8 @@ if __name__ == "__main__":
     except Exception:
         err_text = traceback.format_exc()
         try:
-            LOG_PATH.write_text(err_text, encoding="utf-8")
+            with open(LOG_PATH, "a", encoding="utf-8") as fh:
+                fh.write(err_text)
         except Exception:
             pass
         if os.name == "nt":

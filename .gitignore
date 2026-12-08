@@ -15,6 +15,7 @@ dist/
 config.json
 custom_themes.json
 tray_app.log
+tray_app.log.1
 /backgrounds/
 frontend/assets/backgrounds/avatar-*
 frontend/assets/backgrounds/icon-*

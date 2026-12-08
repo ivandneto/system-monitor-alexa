@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import os
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -31,6 +32,18 @@ BG_DIR = (DATA_DIR / "backgrounds") if getattr(os.sys, "frozen", False) else (FR
 BG_DIR.mkdir(parents=True, exist_ok=True)
 BUILTIN_BG_DIR = FRONTEND_DIR / "assets" / "backgrounds"
 PORT = int(os.environ.get("MONITOR_PORT", "8080"))
+log = logging.getLogger("system_monitor")
+
+
+class _DropDeadSocketWrites(logging.Filter):
+    """O asyncio avisa a cada envio para uma Echo Show que acabou de desconectar.
+    A conexão sai da lista logo em seguida; o aviso só polui o log."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        return record.getMessage() != "socket.send() raised exception."
+
+
+logging.getLogger("asyncio").addFilter(_DropDeadSocketWrites())
 
 
 class ConnectionManager:
@@ -175,6 +188,7 @@ async def _read_now_playing() -> dict[str, Any]:
 async def metrics_loop() -> None:
     global latest_metrics
     tick = 0
+    last_error = ""
     cached_media: dict[str, Any] = {"active": False, "title": "", "artist": "", "playing": False}
     while True:
         try:
@@ -192,14 +206,34 @@ async def metrics_loop() -> None:
             await manager.broadcast({"type": "metrics", "data": data})
         except asyncio.CancelledError:
             raise
-        except Exception:
-            pass
+        except Exception as exc:
+            # Registra cada erro diferente uma vez só, para não lotar o log a cada segundo.
+            signature = f"{type(exc).__name__}: {exc}"
+            if signature != last_error:
+                log.exception("Falha ao coletar métricas")
+                last_error = signature
+        else:
+            last_error = ""
         delay_s = max(0.25, min(5.0, float(current_config.get("refresh_ms", 1000)) / 1000.0))
         await asyncio.sleep(delay_s)
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
+    loop = asyncio.get_running_loop()
+    default_handler = loop.get_exception_handler()
+
+    def quiet_connection_reset(lp: asyncio.AbstractEventLoop, context: dict[str, Any]) -> None:
+        # No Windows, o Proactor loga um traceback inteiro toda vez que a Echo Show
+        # fecha a conexão (WinError 10054). É inofensivo e só esconde erros reais.
+        if isinstance(context.get("exception"), ConnectionResetError):
+            return
+        if default_handler:
+            default_handler(lp, context)
+        else:
+            lp.default_exception_handler(context)
+
+    loop.set_exception_handler(quiet_connection_reset)
     task = asyncio.create_task(metrics_loop())
     try:
         yield
