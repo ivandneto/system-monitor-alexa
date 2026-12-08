@@ -74,9 +74,13 @@ def save_upload(payload: dict[str, Any]) -> dict[str, Any]:
         raise ValueError("Imagem vazia.")
     b64 = data_url.split(",", 1)[1] if "," in data_url else data_url
     try:
-        raw = base64.b64decode(b64)
+        # validate=True: sem isso, caracteres inválidos são descartados em silêncio
+        # e um upload corrompido vira um arquivo vazio.
+        raw = base64.b64decode(b64, validate=True)
     except (binascii.Error, ValueError):
         raise ValueError("Base64 inválido.") from None
+    if not raw:
+        raise ValueError("Imagem vazia.")
     if len(raw) > MAX_UPLOAD_BYTES:
         raise ValueError("Arquivo maior que 50 MB.")
 
