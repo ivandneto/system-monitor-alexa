@@ -708,7 +708,11 @@ body.hide-fps .frame-shell {
 
 .disk-list {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  /* Coluna medida em caracteres do próprio texto: acompanha a escala de fonte
+     e cabe "C: 753/953G 44°C 79%" sem cortar. */
+  font-family: var(--font-mono);
+  font-size: calc(clamp(0.72rem, 1.5vmin, 1.08rem) * var(--font-scale));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 21ch), 1fr));
   gap: 6px 14px;
 }
 
@@ -829,16 +833,26 @@ body.hide-fps .frame-shell {
   display: none;
 }
 
-.net-box.has-ping {
-  grid-template-columns: 1fr auto 1fr auto 0.8fr;
+/* Com o ping são três leituras: elas quebram de linha quando não cabem lado a lado. */
+.net-box.has-ping,
+body.studio-mode .studio-canvas .net-box.has-ping {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  gap: 6px clamp(10px, 1.6vmin, 22px);
 }
 
-.net-box.has-ping .net-ping-part {
+.net-box.has-ping .net-row {
+  flex: 1 1 0;
+  min-width: max-content;
+}
+
+.net-box.has-ping .net-ping-part.net-row {
   display: flex;
 }
 
-.net-box.has-ping .net-divider.net-ping-part {
-  display: block;
+.net-box.has-ping .net-divider {
+  display: none;
 }
 
 .net-divider {

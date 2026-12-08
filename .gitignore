@@ -32,3 +32,4 @@ desktop.ini
 vendor/
 .playwright-mcp/
 .pytest_cache/
+config.backup*.json

@@ -9,6 +9,11 @@
     cpu_temp: Array(HISTORY_LEN).fill(0),
     gpu_temp: Array(HISTORY_LEN).fill(0),
     frametime: Array(HISTORY_LEN).fill(0),
+    cpu_power: Array(HISTORY_LEN).fill(0),
+    gpu_power: Array(HISTORY_LEN).fill(0),
+    gpu_hotspot: Array(HISTORY_LEN).fill(0),
+    total_power: Array(HISTORY_LEN).fill(0),
+    ping: Array(HISTORY_LEN).fill(0),
   };
 
   const el = {
@@ -149,7 +154,13 @@
     gpu_temp: { label: "GPU TEMP", unit: "°C", max: 100, hist: "gpu_temp" },
     gpu_vram: { label: "GPU VRAM", unit: "GB", max: 100, hist: null },
     gpu_clock: { label: "GPU CLOCK", unit: "MHz", max: 3000, hist: null },
-    gpu_power: { label: "GPU WATTS", unit: "W", max: 450, hist: null },
+    gpu_power: { label: "GPU WATTS", unit: "W", max: 450, hist: "gpu_power" },
+    cpu_power: { label: "CPU WATTS", unit: "W", max: 200, hist: "cpu_power" },
+    gpu_hotspot: { label: "GPU HOT SPOT", unit: "°C", max: 110, hist: "gpu_hotspot" },
+    gpu_mem_temp: { label: "GPU MEMÓRIA", unit: "°C", max: 110, hist: null },
+    gpu_fan: { label: "FAN GPU", unit: "RPM", max: 100, hist: null },
+    total_power: { label: "PC TOTAL", unit: "W", max: 650, hist: "total_power" },
+    ping: { label: "PING", unit: "ms", max: 150, hist: "ping" },
     ram_usage: { label: "RAM", unit: "%", max: 100, hist: "ram" },
     ram_gb: { label: "RAM USO", unit: "GB", max: 100, hist: "ram" },
   };
@@ -986,12 +997,20 @@
       }
     }
 
-    // Sensores avulsos do Modo Estúdio
+    // Sensores avulsos do Modo Estúdio: casas decimais conforme a grandeza
+    // (10501.98 MHz vira 10502, 64.75 °C vira 64.8, 1.17 V continua 1.17).
+    const fmtSensorValue = (v) => {
+      const n = Number(v);
+      if (!Number.isFinite(n)) return v;
+      const abs = Math.abs(n);
+      const digits = abs >= 100 ? 0 : abs >= 10 ? 1 : 2;
+      return String(Number(n.toFixed(digits)));
+    };
     if (m.custom_sensors && customSensorValEls.size > 0) {
       customSensorValEls.forEach((info) => {
         const reading = m.custom_sensors[info.sensorId];
         if (reading && info.numEl) {
-          info.numEl.textContent = reading.value;
+          info.numEl.textContent = fmtSensorValue(reading.value);
           if (reading.unit && info.unitEl) info.unitEl.textContent = reading.unit;
         }
       });
@@ -1197,12 +1216,27 @@
     if (history.gpu_temp.length > HISTORY_LEN) history.gpu_temp.shift();
     history.frametime.push(fpsActive ? Number(fps.frametime_ms ?? 0) : 0);
     if (history.frametime.length > HISTORY_LEN) history.frametime.shift();
+    const pfm = m.power_fans || {};
+    const pushHist = (key, v) => {
+      history[key].push(typeof v === "number" ? v : 0);
+      if (history[key].length > HISTORY_LEN) history[key].shift();
+    };
+    pushHist("cpu_power", cpu.power_w);
+    pushHist("gpu_power", gpu.power_w);
+    pushHist("gpu_hotspot", gpu.hotspot_temp);
+    pushHist("total_power", pfm.total_w);
+    pushHist("ping", (m.net || {}).ping_ms);
 
     // Update Modular Mini-Widgets (CPU / GPU / RAM individual pieces)
     if (miniWidgetEls.size > 0) {
       const vramUsedGb = gpu.vram_used_mb ? (gpu.vram_used_mb / 1024) : 0;
       const vramTotGb = gpu.vram_total_mb ? (gpu.vram_total_mb / 1024) : 0;
       const vramPct = vramTotGb > 0 ? Math.round((vramUsedGb / vramTotGb) * 100) : 0;
+      const numMetric = (v, unit, max) => ({
+        disp: typeof v === "number" ? `${Math.round(v)}` : "--",
+        unit,
+        pct: typeof v === "number" ? Math.min(100, (v / max) * 100) : 0,
+      });
       const metricMap = {
         cpu_usage: { disp: `${cpuPct}`, unit: "%", pct: cpuPct },
         cpu_temp: { disp: typeof cpu.temp === "number" ? `${Math.round(cpu.temp)}` : "--", unit: "°C", pct: typeof cpu.temp === "number" ? Math.min(100, cpu.temp) : 0 },
@@ -1214,6 +1248,16 @@
         gpu_power: { disp: typeof gpu.power_w === "number" ? `${Math.round(gpu.power_w)}` : "--", unit: "W", pct: typeof gpu.power_w === "number" ? Math.min(100, (gpu.power_w / 300) * 100) : 0 },
         ram_usage: { disp: `${ramPct}`, unit: "%", pct: ramPct },
         ram_gb: { disp: typeof ram.used_gb === "number" ? ram.used_gb.toFixed(1) : "--", unit: "GB", pct: ramPct },
+        cpu_power: numMetric(cpu.power_w, "W", 200),
+        gpu_hotspot: numMetric(gpu.hotspot_temp, "°C", 110),
+        gpu_mem_temp: numMetric(gpu.mem_temp, "°C", 110),
+        gpu_fan: {
+          disp: typeof gpu.fan_rpm === "number" ? `${gpu.fan_rpm}` : "--",
+          unit: "RPM",
+          pct: typeof gpu.fan_pct === "number" ? gpu.fan_pct : 0,
+        },
+        total_power: numMetric(pfm.total_w, "W", 650),
+        ping: numMetric((m.net || {}).ping_ms, "ms", 150),
       };
 
       miniWidgetEls.forEach((info) => {

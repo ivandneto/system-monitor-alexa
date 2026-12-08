@@ -965,6 +965,8 @@
         gpu_usage: "GPU", gpu_temp: "GPU TEMP", gpu_vram: "GPU VRAM",
         gpu_clock: "GPU CLOCK", gpu_power: "GPU WATTS",
         ram_usage: "RAM", ram_gb: "RAM USO",
+        cpu_power: "CPU WATTS", gpu_hotspot: "GPU HOT SPOT", gpu_mem_temp: "GPU MEMÓRIA",
+        gpu_fan: "FAN GPU", total_power: "PC TOTAL", ping: "PING",
       };
       const sizes = {
         gauge: { w: 18, h: 30 },
